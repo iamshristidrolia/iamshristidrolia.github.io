@@ -7,7 +7,7 @@
   updateTheme();
   theme.addEventListener('click', () => { document.body.classList.toggle('dark'); updateTheme(); try { localStorage.setItem('portfolio-theme', document.body.classList.contains('dark') ? 'dark' : 'light'); } catch (_) {} });
   document.querySelector('#menu').addEventListener('click', event => { const open = document.querySelector('#navigation').classList.toggle('open'); event.currentTarget.setAttribute('aria-expanded', String(open)); });
-  const legacy = {home:'/',work:'/projects/',journey:'/journey/',recognition:'/recognition/',explore:'/innovation/',resume:'/resume/',connect:'/leadership/'};
+  const legacy = {home:'/',work:'/projects/',journey:'/journey/',recognition:'/recognition/',explore:'/innovation/',resume:'/journey/',connect:'/leadership/'};
   if (location.pathname === '/' && location.hash) {
     const hash = decodeURIComponent(location.hash.slice(1));
     const slug = hash.replace(/^(project\/|project-)/, '');
@@ -21,12 +21,12 @@
   const results = document.querySelector('#search-results');
   const entries = [
     ...data.projects.map(p => ({title:p.title,text:`${p.summary} ${p.stack.join(' ')} ${p.tags.join(' ')}`,url:`/projects/#${p.slug}`,kind:p.employer})),
-    ...data.recognition.map(r => ({title:r.title,text:r.description,url:`/recognition/#${r.id}`,kind:r.category})),
+    ...data.recognition.filter(r => r.publicFeatured).map(r => ({title:r.title,text:r.description,url:`/recognition/#${r.id}`,kind:r.category})),
     ...data.publications.map(p => ({title:p.title,text:p.summary,url:p.url,kind:'Publication'})),
     ...data.career.map(c => ({title:`${c.title} — ${c.employer}`,text:c.summary,url:'/journey/',kind:'Career'})),
     {title:'Leadership',text:'Team management governance strategy collaboration',url:'/leadership/',kind:'Page'},
     {title:'Innovation & AI',text:'FHIR provisional patent AI-enabled data modeling',url:'/innovation/',kind:'Page'},
-    {title:'Experience overview',text:'Career experience leadership',url:'/resume/',kind:'Page'}
+    {title:'Experience',text:'Career history education skills capabilities credentials leadership',url:'/journey/',kind:'Page'}
   ];
   function search() {
     const term = query.value.trim().toLowerCase();
