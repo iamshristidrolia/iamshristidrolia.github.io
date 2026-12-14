@@ -127,12 +127,15 @@
 .resource-writing .writing-meta{margin-bottom:5px}
 
 /* Project context stays scannable while technical detail remains opt-in. */
-.library .filters{display:grid;grid-template-columns:minmax(220px,1.5fr) repeat(3,minmax(0,1fr));gap:14px;margin-bottom:20px}
+.library .filters{display:grid;grid-template-columns:minmax(190px,1.3fr) repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px}
 .project-context{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:16px 0;font-size:.78rem;line-height:1.45}
 .project-context div{min-width:0}.project-context dt{color:var(--muted);font-size:.72rem}.project-context dd{margin:2px 0 0;color:var(--ink);overflow-wrap:anywhere}
 .project-technologies{margin-top:14px}.project-card details li{font-size:.88rem;line-height:1.55;color:var(--muted);padding-block:4px}.project-card details ul{margin-block:8px 16px;padding-left:18px}
-@media(max-width:1000px){.library .filters{grid-template-columns:repeat(3,minmax(0,1fr))}.library .filters label:first-child{grid-column:1/-1}}
-@media(max-width:580px){.library .filters{grid-template-columns:1fr 1fr}.library .filters label:last-child{grid-column:1/-1}.project-context{gap:8px 12px}}
+@media(max-width:1000px){.library .filters{grid-template-columns:repeat(2,minmax(0,1fr))}.library .filters label:first-child{grid-column:1/-1}}
+@media(max-width:580px){.library .filters{grid-template-columns:1fr 1fr}.library .filters label:last-child{grid-column:auto}.project-context{gap:8px 12px}}
 /* Separate the homepage vision panel from the similarly tinted footer. */
 .home-layout{padding-bottom:48px}
 @media(max-width:580px){.home-layout{padding-bottom:28px}}
+
+/* Business applications stay distinct from the technology stack. */
+.project-use-cases{margin:16px 0}.project-use-cases>span{display:block;font-size:.72rem;color:var(--muted);margin-bottom:6px}.project-use-cases .tags span{background:transparent;border:1px solid var(--line);color:var(--teal)}

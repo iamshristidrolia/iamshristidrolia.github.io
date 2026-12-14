@@ -21,7 +21,7 @@
   const query = document.querySelector('#global-search');
   const results = document.querySelector('#search-results');
   const entries = [
-    ...data.projects.map(p => ({title:p.title,text:`${p.summary} ${p.contribution} ${p.outcome} ${p.roleLabel || ''} ${p.employer} ${p.industry || ''} ${p.periodLabel || ''} ${p.engagementType || ''} ${p.stage || p.status || ''} ${(p.engineeringHighlights || []).join(' ')} ${(p.phases || []).join(' ')} ${(p.highlights || []).join(' ')} ${p.stack.join(' ')} ${p.tags.join(' ')}`,url:`/projects/#${p.slug}`,kind:p.employer})),
+    ...data.projects.map(p => ({title:p.title,text:`${p.summary} ${p.contribution} ${p.outcome} ${p.roleLabel || ''} ${p.employer} ${p.industry || ''} ${p.periodLabel || ''} ${p.durationLabel || ''} ${p.engagementType || ''} ${p.stage || p.status || ''} ${p.tags.join(' ').replaceAll('-', ' ')} ${(p.useCases || []).join(' ')} ${(p.challenges || []).join(' ')} ${(p.dataObjects || []).join(' ')} ${(p.engineeringHighlights || []).join(' ')} ${(p.phases || []).join(' ')} ${(p.highlights || []).join(' ')} ${p.stack.join(' ')} ${p.tags.join(' ')}`,url:`/projects/#${p.slug}`,kind:p.employer})),
     ...data.recognition.filter(r => r.publicFeatured).map(r => ({title:r.title,text:r.description,url:`/recognition/#${r.id}`,kind:r.category})),
     ...data.publications.map(p => ({title:p.title,text:p.summary,url:p.url,kind:'Publication'})),
     ...data.career.map(c => ({title:`${c.title} — ${c.employer}`,text:c.summary,url:'/journey/',kind:'Career'})),
@@ -72,6 +72,7 @@
     const employer = document.querySelector('#project-employer');
     const industry = document.querySelector('#project-industry');
     const themeFilter = document.querySelector('#project-theme');
+    const useCase = document.querySelector('#project-use-case');
     const showMore = document.querySelector('#show-more');
     const reset = document.querySelector('#reset-projects');
     const cards = [...document.querySelectorAll('[data-project]')];
@@ -81,8 +82,8 @@
     let limit = new URLSearchParams(location.search).get('all') === '1' ? cards.length : 6;
     function filter() {
       const term = projectQuery.value.toLowerCase().trim();
-      const active = Boolean(term || employer.value || industry.value || themeFilter.value || track);
-      const matches = cards.filter(card => (!term || card.dataset.search.toLowerCase().includes(term)) && (!employer.value || card.dataset.employer === employer.value) && (!industry.value || card.dataset.industry === industry.value) && (!themeFilter.value || JSON.parse(card.dataset.themes).includes(themeFilter.value)) && (!track || JSON.parse(card.dataset.tracks).includes(track)));
+      const active = Boolean(term || employer.value || industry.value || themeFilter.value || useCase.value || track);
+      const matches = cards.filter(card => (!term || card.dataset.search.toLowerCase().includes(term)) && (!employer.value || card.dataset.employer === employer.value) && (!industry.value || card.dataset.industry === industry.value) && (!themeFilter.value || JSON.parse(card.dataset.themes).includes(themeFilter.value)) && (!useCase.value || JSON.parse(card.dataset.useCases).includes(useCase.value)) && (!track || JSON.parse(card.dataset.tracks).includes(track)));
       cards.forEach(card => { card.hidden = true; });
       const shown = active ? matches : matches.slice(0, limit);
       shown.forEach(card => { card.hidden = false; });
@@ -98,7 +99,7 @@
       try { slug = decodeURIComponent(location.hash.slice(1)); } catch (_) { return; }
       const target = cards.find(card => card.id === slug);
       if (!target) return;
-      projectQuery.value = ''; employer.value = ''; industry.value = ''; themeFilter.value = ''; track = '';
+      projectQuery.value = ''; employer.value = ''; industry.value = ''; themeFilter.value = ''; useCase.value = ''; track = '';
       limit = Math.max(limit, cards.indexOf(target) + 1);
       filter();
       const detail = target.querySelector('details');
@@ -110,8 +111,9 @@
     employer.addEventListener('change', filter);
     industry.addEventListener('change', filter);
     themeFilter.addEventListener('change', filter);
+    useCase.addEventListener('change', filter);
     showMore.addEventListener('click', () => { const firstNew = cards.filter(card => card.hidden)[0]; limit = cards.length; filter(); if (firstNew) { firstNew.querySelector('h2 a').focus({preventScroll:true}); } });
-    reset.addEventListener('click', () => { projectQuery.value = ''; employer.value = ''; industry.value = ''; themeFilter.value = ''; track = ''; limit = 6; filter(); projectQuery.focus(); });
+    reset.addEventListener('click', () => { projectQuery.value = ''; employer.value = ''; industry.value = ''; themeFilter.value = ''; useCase.value = ''; track = ''; limit = 6; filter(); projectQuery.focus(); });
     projectQuery.value = new URLSearchParams(location.search).get('q') || '';
     window.addEventListener('hashchange', revealHash);
     document.querySelector('.project-grid').addEventListener('click', event => { const link = event.target.closest('h2 a'); if (link && link.hash === location.hash) revealHash(); });
