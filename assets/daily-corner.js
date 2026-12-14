@@ -11,26 +11,87 @@
     ['Chance favors invention only for minds prepared for discoveries by patient study and persevering efforts.', 'Louis Pasteur', 'https://www.pasteur.fr/en/whats-new/latest-news/features/institut-pasteur-2018-legacy-excellence']
   ];
   const dayMs = 86400000;
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const quoteText = document.getElementById('daily-quote-text');
+  const tiles = document.getElementById('daily-quote-tiles');
+  const pause = document.getElementById('daily-quote-pause');
+  const mode = document.getElementById('daily-quote-mode');
   let quoteDay = -1;
+  let quoteIndex = 0;
   let quoteTimer;
-  function updateQuote() {
+  let advanceTimer;
+  let paused = false;
+  let inView = true;
+  document.querySelector('.daily-quote-controls').hidden = false;
+  mode.hidden = false;
+  function drawQuote(animate = false, announce = false) {
+    const [text, author, source] = quotes[quoteIndex];
+    quoteText.textContent = text;
+    quoteText.classList.add('daily-sr-only');
+    tiles.hidden = false;
+    let character = 0;
+    tiles.replaceChildren(...text.split(' ').map(word => {
+      const group = document.createElement('span');
+      group.className = 'daily-quote-word';
+      for (const char of word) {
+        const tile = document.createElement('span');
+        tile.className = 'daily-quote-letter';
+        tile.textContent = char;
+        group.append(tile);
+        if (animate && !motion.matches) tile.animate(
+          [{transform: 'rotateX(-70deg)'}, {transform: 'rotateX(0)'}],
+          {duration: 230, delay: Math.min(character * 4, 400), easing: 'ease-out', fill: 'backwards'}
+        );
+        character++;
+      }
+      return group;
+    }));
+    const link = document.getElementById('daily-quote-source');
+    link.textContent = `${author} · Source`;
+    link.href = source;
+    if (announce) document.getElementById('daily-quote-announcement').textContent = `Showing a quote by ${author}.`;
+  }
+  function scheduleQuote() {
+    clearTimeout(advanceTimer);
+    pause.disabled = motion.matches;
+    pause.textContent = paused ? 'Resume' : 'Pause';
+    mode.textContent = motion.matches ? 'Auto-change off · reduced motion' : paused ? 'Auto-change paused' : 'Changes every 30 seconds';
+    if (!paused && !motion.matches && !document.hidden && inView) advanceTimer = setTimeout(() => {
+      quoteIndex = (quoteIndex + 1) % quotes.length;
+      drawQuote(true);
+      scheduleQuote();
+    }, 30000);
+  }
+  function updateQuoteDay() {
     const now = Date.now();
     const day = Math.floor(now / dayMs);
     if (day !== quoteDay) {
       quoteDay = day;
-      const [text, author, source] = quotes[day % quotes.length];
-      document.getElementById('daily-quote-text').textContent = text;
-      const link = document.getElementById('daily-quote-source');
-      link.textContent = `${author} · Source`;
-      link.href = source;
+      quoteIndex = day % quotes.length;
+      drawQuote();
       document.getElementById('daily-quote-date').textContent = `${new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'}).format(now)} · UTC`;
     }
     clearTimeout(quoteTimer);
-    quoteTimer = setTimeout(updateQuote, dayMs - now % dayMs + 50);
+    quoteTimer = setTimeout(updateQuoteDay, dayMs - now % dayMs + 50);
+    scheduleQuote();
   }
-  updateQuote();
-  window.addEventListener('pageshow', updateQuote);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) updateQuote(); });
+  document.getElementById('daily-quote-next').addEventListener('click', () => {
+    quoteIndex = (quoteIndex + 1) % quotes.length;
+    drawQuote(true, true);
+    scheduleQuote();
+  });
+  pause.addEventListener('click', () => { paused = !paused; scheduleQuote(); });
+  motion.addEventListener('change', scheduleQuote);
+  new IntersectionObserver(entries => {
+    inView = entries[0].isIntersecting;
+    scheduleQuote();
+  }).observe(document.querySelector('.daily-quote-board'));
+  updateQuoteDay();
+  window.addEventListener('pageshow', updateQuoteDay);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) updateQuoteDay();
+    else scheduleQuote();
+  });
 
   const status = document.getElementById('daily-news-status');
   const list = document.getElementById('daily-news-items');
@@ -86,12 +147,9 @@
       row.append(link, source, time);
       return row;
     }));
-    const incomplete = data.partial || items.length < Math.min(data.items.length, 5);
-    status.textContent = items.length
-      ? (incomplete ? 'Some feeds or headlines are unavailable. Showing the available selection.' : 'Latest available selection from these feeds.')
-      : 'No headlines are available from these feeds right now.';
-    checked.textContent = `Feeds checked ${timestamp(data.updatedAt)}. Headlines may be cached for up to one hour.`;
-    retry.hidden = items.length > 0 && !incomplete;
+    status.textContent = items.length ? '' : 'No headlines are available right now.';
+    checked.textContent = `Updated ${timestamp(data.updatedAt)}`;
+    retry.hidden = items.length > 0;
   }
   async function load(force = false) {
     if (busy) return;
@@ -104,7 +162,7 @@
     clearTimeout(refreshTimer);
     busy = true;
     retry.hidden = true;
-    status.textContent = 'Checking the technology feeds…';
+    status.textContent = list.children.length ? '' : 'Checking headlines…';
     list.setAttribute('aria-busy', 'true');
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12000);
@@ -120,15 +178,12 @@
       retryAfter = validCache(cached) ? 0 : Date.now() + backoffMs;
       render(data);
       if (!validCache(cached)) {
-        status.textContent = 'The feeds returned an older selection. A fresh check will be attempted shortly.';
-        checked.textContent = `Feeds last checked ${timestamp(data.updatedAt)}. This selection is older than one hour.`;
+        checked.textContent = `Last updated ${timestamp(data.updatedAt)}`;
       }
     } catch {
       retryAfter = Date.now() + backoffMs;
-      list.replaceChildren();
-      checked.textContent = '';
-      status.textContent = 'The headline board is unavailable right now. Please try again later.';
-      retry.hidden = false;
+      status.textContent = list.children.length ? '' : 'Headlines are unavailable right now. Please try again later.';
+      retry.hidden = list.children.length > 0;
     } finally {
       clearTimeout(timeout);
       busy = false;
@@ -140,4 +195,5 @@
   document.addEventListener('visibilitychange', restoreNews);
   window.addEventListener('pageshow', restoreNews);
   retry.addEventListener('click', () => load(true));
+  restoreNews();
 })();
