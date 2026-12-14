@@ -14,16 +14,15 @@
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const quoteText = document.getElementById('daily-quote-text');
   const tiles = document.getElementById('daily-quote-tiles');
-  const pause = document.getElementById('daily-quote-pause');
-  const mode = document.getElementById('daily-quote-mode');
+  const board = document.querySelector('.daily-quote-board');
+  board.setAttribute('role', 'button');
+  board.setAttribute('tabindex', '0');
+  board.setAttribute('aria-label', 'Show next quote');
+  board.setAttribute('aria-describedby', 'daily-quote-text');
+  board.title = 'Click to flip to the next quote';
   let quoteDay = -1;
   let quoteIndex = 0;
   let quoteTimer;
-  let advanceTimer;
-  let paused = false;
-  let inView = true;
-  document.querySelector('.daily-quote-controls').hidden = false;
-  mode.hidden = false;
   let columns = 26;
   const wrapQuote = text => {
     const lines = [''];
@@ -42,6 +41,7 @@
   function createCell() {
     const element = document.createElement('span');
     element.className = 'daily-flap-cell';
+    element.setAttribute('aria-hidden', 'true');
     const rest = document.createElement('span');
     rest.className = 'daily-flap-rest';
     element.append(rest);
@@ -121,18 +121,7 @@
     const link = document.getElementById('daily-quote-source');
     link.textContent = `${author} · Source`;
     link.href = source;
-    if (announce) document.getElementById('daily-quote-announcement').textContent = `Showing a quote by ${author}.`;
-  }
-  function scheduleQuote() {
-    clearTimeout(advanceTimer);
-    pause.disabled = motion.matches;
-    pause.textContent = paused ? 'Resume' : 'Pause';
-    mode.textContent = motion.matches ? 'Auto-change off · reduced motion' : paused ? 'Auto-change paused' : 'Changes every 30 seconds';
-    if (!paused && !motion.matches && !document.hidden && inView) advanceTimer = setTimeout(() => {
-      quoteIndex = (quoteIndex + 1) % quotes.length;
-      drawQuote(true);
-      scheduleQuote();
-    }, 30000);
+    if (announce) document.getElementById('daily-quote-announcement').textContent = `${text} — ${author}.`;
   }
   function updateQuoteDay() {
     const now = Date.now();
@@ -145,25 +134,25 @@
     }
     clearTimeout(quoteTimer);
     quoteTimer = setTimeout(updateQuoteDay, dayMs - now % dayMs + 50);
-    scheduleQuote();
   }
-  document.getElementById('daily-quote-next').addEventListener('click', () => {
+  function advanceQuote() {
     quoteIndex = (quoteIndex + 1) % quotes.length;
     drawQuote(true, true);
-    scheduleQuote();
+  }
+  board.addEventListener('click', advanceQuote);
+  board.addEventListener('keydown', event => {
+    if ((event.key === 'Enter' || event.key === ' ') && !event.repeat) {
+      event.preventDefault();
+      advanceQuote();
+    }
   });
-  pause.addEventListener('click', () => { paused = !paused; scheduleQuote(); });
-  motion.addEventListener('change', () => { if (motion.matches) settleCells(); scheduleQuote(); });
-  new IntersectionObserver(entries => {
-    inView = entries[0].isIntersecting;
-    scheduleQuote();
-  }).observe(document.querySelector('.daily-quote-board'));
+  motion.addEventListener('change', () => { if (motion.matches) settleCells(); });
   function resizeQuote() {
     const available = document.querySelector('.daily-quote').getBoundingClientRect().width;
-    const nextColumns = Math.max(12, Math.min(180, Math.floor(available / 10)));
+    const nextColumns = Math.max(1, Math.floor((available + 3) / 13));
     if (nextColumns === columns && cells.length) return;
     columns = nextColumns;
-    tiles.style.gridTemplateColumns = `repeat(${columns}, 10px)`;
+    tiles.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
     drawQuote(false);
   }
   updateQuoteDay();
@@ -172,7 +161,6 @@
   window.addEventListener('pageshow', updateQuoteDay);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) updateQuoteDay();
-    else scheduleQuote();
   });
 
   const status = document.getElementById('daily-news-status');

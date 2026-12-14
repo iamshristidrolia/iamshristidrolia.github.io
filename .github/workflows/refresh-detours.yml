@@ -1,0 +1,88 @@
+name: Refresh detours and deploy portfolio
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Weekly wake-up with a persisted 14-day gate; avoids odd/even ISO-week drift.
+    - cron: '23 17 * * 1'
+  workflow_dispatch:
+    inputs:
+      force_refresh:
+        description: Refresh now (still requires five genuinely new articles)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portfolio-pages
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Refresh when due
+        if: github.event_name != 'push'
+        env:
+          FORCE_REFRESH: ${{ inputs.force_refresh }}
+        run: |
+          if [ "$FORCE_REFRESH" = "true" ]; then
+            python automation/refresh_detours.py --force
+          else
+            python automation/refresh_detours.py
+          fi
+      - name: Preserve reading editions in Git history
+        if: github.event_name != 'push'
+        run: |
+          git add -- assets/detour-reads.json index.html
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Refresh Worth a Detour publisher excerpts'
+            git push origin HEAD:main
+          fi
+      - name: Stage only reviewed public site files
+        run: |
+          python - <<'PY'
+          import json, pathlib, shutil
+          root = pathlib.Path.cwd()
+          target = root / '_site'
+          target.mkdir()
+          for relative in json.loads((root / 'automation/site-files.json').read_text()):
+              path = pathlib.PurePosixPath(relative)
+              if path.is_absolute() or '..' in path.parts or '\\' in relative or path.parts[0] in {'.github', 'automation'}:
+                  raise ValueError('Unsafe site manifest path')
+              source = root / relative
+              if source.is_symlink() or not source.is_file():
+                  raise ValueError('Missing or linked site file')
+              destination = target / relative
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copyfile(source, destination)
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy public artifact
+        id: deployment
+        uses: actions/deploy-pages@v4

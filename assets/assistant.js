@@ -79,7 +79,7 @@
       contact('preview').textContent = `Subject: ${subject}\n\n${body}`;
       contact('fields').hidden = true; contact('review').hidden = false;
       contact('consent').checked = false; contact('long').hidden = contactDraft.mailto.length <= 1800;
-      contact('consent-text').textContent = contactReady ? 'I agree to share this draft and my contact details through FormSubmit with Shristi at shristi.drolia@gmail.com. FormSubmit retains submissions for 30 days.' : 'I agree to share this draft and my contact details with Shristi at shristi.drolia@gmail.com using my email app.';
+      contact('consent-text').textContent = contactReady ? 'I agree to share this reviewed draft and my contact details with Shristi through Google Forms and email. Shristi will retain the submission in her private form and inbox.' : 'I agree to share this draft and my contact details with Shristi at shristi.drolia@gmail.com using my email app.';
       contact('status').textContent = chat.length > 20000 ? 'This conversation exceeds the direct-delivery limit. Go back and uncheck Include this conversation, or copy or download the complete draft.' : contactReady ? '' : 'Direct delivery is not connected yet. Use your email app to send the reviewed draft.'; syncConsent(); contact('preview').focus();
     });
     contact('consent').addEventListener('change', syncConsent);
@@ -103,6 +103,8 @@
         if (contactController === current) {
           contact('status').textContent = error.message === 'duplicate'
             ? 'This request was already attempted and has not been sent again. Your draft is still available below.'
+            : error.message === 'saved_email_unconfirmed'
+              ? 'Your message was saved in Shristi’s private contact form, but email delivery could not be confirmed. Please do not resubmit it.'
             : error.message === 'contact_limit'
               ? 'The contact form has reached its sending limit. You can use the email-app draft below.'
               : 'Delivery could not be confirmed. Your complete draft is still available below. Use your email app if you have not already received confirmation.';
