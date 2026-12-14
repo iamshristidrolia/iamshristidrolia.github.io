@@ -2,12 +2,12 @@
   const panel = document.getElementById('daily-news-panel');
   if (!panel) return;
   const quotes = [
-    ['The first principle is that you must not fool yourselfâ€”and you are the easiest person to fool.', 'Richard Feynman', 'https://calteches.library.caltech.edu/51/2/CargoCult.htm'],
+    ['The first principle is that you must not fool yourself—and you are the easiest person to fool.', 'Richard Feynman', 'https://calteches.library.caltech.edu/51/2/CargoCult.htm'],
     ['We can only see a short distance ahead, but we can see plenty there that needs to be done.', 'Alan Turing', 'https://colinallen.dnsalias.org/Readings/1950%20Turing.pdf'],
     ['The Analytical Engine has no pretensions whatever to originate anything.', 'Ada Lovelace', 'https://www.fourmilab.ch/babbage/sketch.html'],
     ['the Analytical Engine weaves algebraical patterns just as the Jacquard-loom weaves flowers and leaves.', 'Ada Lovelace', 'https://www.fourmilab.ch/babbage/sketch.html'],
-    ['Science is built up with facts, as a house is with stones. But a collection of facts is no more a science than a heap of stones is a house.', 'Henri PoincarÃ©', 'https://www.gutenberg.org/files/39713/39713-h/39713-h.htm'],
-    ['Experiment is the sole source of truth. It alone can teach us anything new; it alone can give us certainty.', 'Henri PoincarÃ©', 'https://www.gutenberg.org/files/39713/39713-h/39713-h.htm'],
+    ['Science is built up with facts, as a house is with stones. But a collection of facts is no more a science than a heap of stones is a house.', 'Henri Poincaré', 'https://www.gutenberg.org/files/39713/39713-h/39713-h.htm'],
+    ['Experiment is the sole source of truth. It alone can teach us anything new; it alone can give us certainty.', 'Henri Poincaré', 'https://www.gutenberg.org/files/39713/39713-h/39713-h.htm'],
     ['Chance favors invention only for minds prepared for discoveries by patient study and persevering efforts.', 'Louis Pasteur', 'https://www.pasteur.fr/en/whats-new/latest-news/features/institut-pasteur-2018-legacy-excellence']
   ];
   const dayMs = 86400000;
@@ -21,9 +21,9 @@
       const [text, author, source] = quotes[day % quotes.length];
       document.getElementById('daily-quote-text').textContent = text;
       const link = document.getElementById('daily-quote-source');
-      link.textContent = `${author} Â· Source`;
+      link.textContent = `${author} · Source`;
       link.href = source;
-      document.getElementById('daily-quote-date').textContent = `${new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'}).format(now)} Â· UTC`;
+      document.getElementById('daily-quote-date').textContent = `${new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'}).format(now)} · UTC`;
     }
     clearTimeout(quoteTimer);
     quoteTimer = setTimeout(updateQuote, dayMs - now % dayMs + 50);
@@ -104,7 +104,7 @@
     clearTimeout(refreshTimer);
     busy = true;
     retry.hidden = true;
-    status.textContent = 'Checking the technology feedsâ€¦';
+    status.textContent = 'Checking the technology feeds…';
     list.setAttribute('aria-busy', 'true');
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12000);
