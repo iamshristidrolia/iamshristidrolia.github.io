@@ -21,7 +21,7 @@
   const query = document.querySelector('#global-search');
   const results = document.querySelector('#search-results');
   const entries = [
-    ...data.projects.map(p => ({title:p.title,text:`${p.summary} ${p.stack.join(' ')} ${p.tags.join(' ')}`,url:`/projects/#${p.slug}`,kind:p.employer})),
+    ...data.projects.map(p => ({title:p.title,text:`${p.summary} ${p.contribution} ${p.outcome} ${p.roleLabel || ''} ${(p.highlights || []).join(' ')} ${p.stack.join(' ')} ${p.tags.join(' ')}`,url:`/projects/#${p.slug}`,kind:p.employer})),
     ...data.recognition.filter(r => r.publicFeatured).map(r => ({title:r.title,text:r.description,url:`/recognition/#${r.id}`,kind:r.category})),
     ...data.publications.map(p => ({title:p.title,text:p.summary,url:p.url,kind:'Publication'})),
     ...data.career.map(c => ({title:`${c.title} — ${c.employer}`,text:c.summary,url:'/journey/',kind:'Career'})),
@@ -57,36 +57,42 @@
     const showMore = document.querySelector('#show-more');
     const reset = document.querySelector('#reset-projects');
     const cards = [...document.querySelectorAll('[data-project]')];
-    let limit = 9;
+    const trackButtons = [...document.querySelectorAll('[data-track]')];
+    let track = new URLSearchParams(location.search).get('track') || '';
+    if (!['SAP', 'Cloud', 'AI'].includes(track)) track = '';
+    let limit = new URLSearchParams(location.search).get('all') === '1' ? cards.length : 6;
     function filter() {
       const term = projectQuery.value.toLowerCase().trim();
-      const active = Boolean(term || employer.value || themeFilter.value);
-      const matches = cards.filter(card => (!term || card.dataset.search.toLowerCase().includes(term)) && (!employer.value || card.dataset.employer === employer.value) && (!themeFilter.value || JSON.parse(card.dataset.themes).includes(themeFilter.value)));
+      const active = Boolean(term || employer.value || themeFilter.value || track);
+      const matches = cards.filter(card => (!term || card.dataset.search.toLowerCase().includes(term)) && (!employer.value || card.dataset.employer === employer.value) && (!themeFilter.value || JSON.parse(card.dataset.themes).includes(themeFilter.value)) && (!track || JSON.parse(card.dataset.tracks).includes(track)));
       cards.forEach(card => { card.hidden = true; });
       const shown = active ? matches : matches.slice(0, limit);
       shown.forEach(card => { card.hidden = false; });
       document.querySelector('#project-count').textContent = `Showing ${shown.length} of ${matches.length} projects`;
       document.querySelector('#project-empty').hidden = matches.length > 0;
       showMore.hidden = active || shown.length === matches.length;
-      reset.hidden = !active;
+      reset.hidden = !active && limit === 6;
+      trackButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.track === track)));
+      showMore.textContent = `Show all ${cards.length} projects`;
     }
     function revealHash() {
       let slug;
       try { slug = decodeURIComponent(location.hash.slice(1)); } catch (_) { return; }
       const target = cards.find(card => card.id === slug);
       if (!target) return;
-      projectQuery.value = ''; employer.value = ''; themeFilter.value = '';
+      projectQuery.value = ''; employer.value = ''; themeFilter.value = ''; track = '';
       limit = Math.max(limit, cards.indexOf(target) + 1);
       filter();
       const detail = target.querySelector('details');
       if (detail) detail.open = true;
       requestAnimationFrame(() => target.scrollIntoView({block:'start'}));
     }
+    trackButtons.forEach(button => button.addEventListener('click', () => { track = button.dataset.track; limit = 6; filter(); }));
     projectQuery.addEventListener('input', filter);
     employer.addEventListener('change', filter);
     themeFilter.addEventListener('change', filter);
-    showMore.addEventListener('click', () => { const firstNew = cards.filter(card => card.hidden)[0]; limit += 9; filter(); if (firstNew) { firstNew.querySelector('h2 a').focus({preventScroll:true}); } });
-    reset.addEventListener('click', () => { projectQuery.value = ''; employer.value = ''; themeFilter.value = ''; limit = 9; filter(); projectQuery.focus(); });
+    showMore.addEventListener('click', () => { const firstNew = cards.filter(card => card.hidden)[0]; limit = cards.length; filter(); if (firstNew) { firstNew.querySelector('h2 a').focus({preventScroll:true}); } });
+    reset.addEventListener('click', () => { projectQuery.value = ''; employer.value = ''; themeFilter.value = ''; track = ''; limit = 6; filter(); projectQuery.focus(); });
     projectQuery.value = new URLSearchParams(location.search).get('q') || '';
     window.addEventListener('hashchange', revealHash);
     document.querySelector('.project-grid').addEventListener('click', event => { const link = event.target.closest('h2 a'); if (link && link.hash === location.hash) revealHash(); });
