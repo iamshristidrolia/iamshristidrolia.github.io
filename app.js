@@ -1,13 +1,14 @@
 (() => {
   'use strict';
   const data = window.PORTFOLIO;
+  document.querySelector('#resume-print')?.addEventListener('click', () => window.print());
   const theme = document.querySelector('#theme');
   try { if (localStorage.getItem('portfolio-theme') === 'dark') document.body.classList.add('dark'); } catch (_) {}
   const updateTheme = () => theme.setAttribute('aria-label', `Switch to ${document.body.classList.contains('dark') ? 'light' : 'dark'} theme`);
   updateTheme();
   theme.addEventListener('click', () => { document.body.classList.toggle('dark'); updateTheme(); try { localStorage.setItem('portfolio-theme', document.body.classList.contains('dark') ? 'dark' : 'light'); } catch (_) {} });
   document.querySelector('#menu').addEventListener('click', event => { const open = document.querySelector('#navigation').classList.toggle('open'); event.currentTarget.setAttribute('aria-expanded', String(open)); });
-  const legacy = {home:'/',work:'/projects/',journey:'/journey/',recognition:'/recognition/',explore:'/innovation/',resume:'/journey/',connect:'/leadership/'};
+  const legacy = {home:'/',work:'/projects/',journey:'/journey/',recognition:'/recognition/',explore:'/innovation/',resume:'/resume/',connect:'/leadership/'};
   if (location.pathname === '/' && location.hash) {
     const hash = decodeURIComponent(location.hash.slice(1));
     const slug = hash.replace(/^(project\/|project-)/, '');
@@ -26,6 +27,7 @@
     ...data.career.map(c => ({title:`${c.title} — ${c.employer}`,text:c.summary,url:'/journey/',kind:'Career'})),
     {title:'Leadership',text:'Team management governance strategy collaboration',url:'/leadership/',kind:'Page'},
     {title:'Innovation & AI',text:'FHIR provisional patent AI-enabled data modeling',url:'/innovation/',kind:'Page'},
+    {title:'Resume',text:'Print professional resume experience education skills',url:'/resume/',kind:'Page'},
     {title:'Experience',text:'Career history education skills capabilities credentials leadership',url:'/journey/',kind:'Page'}
   ];
   function search() {
@@ -51,9 +53,44 @@
   const projectQuery = document.querySelector('#project-query');
   if(projectQuery) {
     const employer = document.querySelector('#project-employer');
-    function filter() { let count = 0; const term = projectQuery.value.toLowerCase().trim(); for(const row of document.querySelectorAll('[data-project]')) { const visible = (!term || row.dataset.search.toLowerCase().includes(term)) && (!employer.value || row.dataset.employer === employer.value); row.hidden = !visible; if(visible) count++; } document.querySelector('#project-count').textContent = `${count} project${count === 1 ? '' : 's'}`; document.querySelector('#project-empty').hidden = count > 0; }
-    projectQuery.addEventListener('input', filter); employer.addEventListener('change', filter);
+    const themeFilter = document.querySelector('#project-theme');
+    const showMore = document.querySelector('#show-more');
+    const reset = document.querySelector('#reset-projects');
+    const cards = [...document.querySelectorAll('[data-project]')];
+    let limit = 9;
+    function filter() {
+      const term = projectQuery.value.toLowerCase().trim();
+      const active = Boolean(term || employer.value || themeFilter.value);
+      const matches = cards.filter(card => (!term || card.dataset.search.toLowerCase().includes(term)) && (!employer.value || card.dataset.employer === employer.value) && (!themeFilter.value || JSON.parse(card.dataset.themes).includes(themeFilter.value)));
+      cards.forEach(card => { card.hidden = true; });
+      const shown = active ? matches : matches.slice(0, limit);
+      shown.forEach(card => { card.hidden = false; });
+      document.querySelector('#project-count').textContent = `Showing ${shown.length} of ${matches.length} projects`;
+      document.querySelector('#project-empty').hidden = matches.length > 0;
+      showMore.hidden = active || shown.length === matches.length;
+      reset.hidden = !active;
+    }
+    function revealHash() {
+      let slug;
+      try { slug = decodeURIComponent(location.hash.slice(1)); } catch (_) { return; }
+      const target = cards.find(card => card.id === slug);
+      if (!target) return;
+      projectQuery.value = ''; employer.value = ''; themeFilter.value = '';
+      limit = Math.max(limit, cards.indexOf(target) + 1);
+      filter();
+      const detail = target.querySelector('details');
+      if (detail) detail.open = true;
+      requestAnimationFrame(() => target.scrollIntoView({block:'start'}));
+    }
+    projectQuery.addEventListener('input', filter);
+    employer.addEventListener('change', filter);
+    themeFilter.addEventListener('change', filter);
+    showMore.addEventListener('click', () => { const firstNew = cards.filter(card => card.hidden)[0]; limit += 9; filter(); if (firstNew) { firstNew.querySelector('h2 a').focus({preventScroll:true}); } });
+    reset.addEventListener('click', () => { projectQuery.value = ''; employer.value = ''; themeFilter.value = ''; limit = 9; filter(); projectQuery.focus(); });
     projectQuery.value = new URLSearchParams(location.search).get('q') || '';
+    window.addEventListener('hashchange', revealHash);
+    document.querySelector('.project-grid').addEventListener('click', event => { const link = event.target.closest('h2 a'); if (link && link.hash === location.hash) revealHash(); });
     filter();
+    revealHash();
   }
 })();
