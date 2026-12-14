@@ -24,6 +24,7 @@
   let quoteIndex = 0;
   let quoteTimer;
   let columns = 26;
+  let reservedRows = 1;
   const wrapQuote = text => {
     const lines = [''];
     for (let word of text.split(' ')) {
@@ -100,7 +101,7 @@
     quoteText.textContent = text;
     quoteText.classList.add('daily-sr-only');
     tiles.hidden = false;
-    const characters = wrapQuote(text);
+    const characters = wrapQuote(text).padEnd(columns * reservedRows, ' ');
     while (cells.length > characters.length) cells.pop().element.remove();
     while (cells.length < characters.length) cells.push(createCell());
     cells.forEach((cell, index) => {
@@ -149,9 +150,14 @@
   motion.addEventListener('change', () => { if (motion.matches) settleCells(); });
   function resizeQuote() {
     const available = document.querySelector('.daily-quote').getBoundingClientRect().width;
-    const nextColumns = Math.max(1, Math.floor((available + 3) / 13));
+    const style = getComputedStyle(tiles);
+    const gap = parseFloat(style.columnGap);
+    const cellWidth = parseFloat(style.fontSize) * parseFloat(style.getPropertyValue('--flap-width'));
+    const nextColumns = Math.max(1, Math.floor((available + gap) / (cellWidth + gap)));
     if (nextColumns === columns && cells.length) return;
     columns = nextColumns;
+    // Keep the short desktop board steady while preserving natural mobile height.
+    reservedRows = columns >= 48 ? Math.max(2, ...quotes.map(([text]) => wrapQuote(text).length / columns)) : 1;
     tiles.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
     drawQuote(false);
   }

@@ -124,9 +124,9 @@ def enrich(candidate, fetcher=fetch):
     return {key: candidate[key] for key in ('title', 'published', 'url', 'publisher', 'topic')} | {
         'id': 'feed-' + sha256(candidate['url'].encode()).hexdigest()[:16],
         'format': 'Publisher excerpt', 'summary': '“' + excerpt + '”',
-        'why': 'Automatically selected from this research publisher’s feed for topic variety. This excerpt is the publisher’s description, not an independently reviewed recommendation.',
+        'why': f"From {candidate['publisher']} · automatically selected for {candidate['topic'].lower()} reading.",
         'minutes': max(1, math.ceil(len(words) / 220)), 'timeBasis': 'estimate',
-        'timeNote': 'Automatically estimated at 220 words per minute from page paragraphs; navigation or captions may be included. Videos and linked papers are excluded.',
+        'timeNote': 'Estimated at 220 words per minute from page text, excluding videos and linked papers.',
     }
 
 
@@ -168,8 +168,9 @@ def replace_shelf(markup, items):
 def validate_state(payload):
     date.fromisoformat(payload['updatedAt'])
     items = payload['items']
-    if not 5 <= len(items) <= 10:
-        raise ValueError('Shelf must contain five to ten items')
+    # Accept the larger initial editorial pool; each refresh writes ten items.
+    if not 5 <= len(items) <= 50:
+        raise ValueError('Shelf must contain five to fifty items')
     ids, urls = set(), set()
     for item in items:
         for field in ('id', 'title', 'url', 'publisher', 'topic', 'format', 'summary', 'why', 'timeNote'):
