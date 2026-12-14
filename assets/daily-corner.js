@@ -24,18 +24,22 @@
   let inView = true;
   document.querySelector('.daily-quote-controls').hidden = false;
   mode.hidden = false;
-  const columns = 26;
+  let columns = 26;
   const wrapQuote = text => {
     const lines = [''];
-    for (const word of text.split(' ')) {
-      const line = lines.length - 1;
-      if (lines[line].length && lines[line].length + word.length + 1 > columns) lines.push(word);
-      else lines[line] += (lines[line] ? ' ' : '') + word;
+    for (let word of text.split(' ')) {
+      if (lines[lines.length - 1].length && lines[lines.length - 1].length + word.length + 1 > columns) lines.push('');
+      while (word.length > columns) {
+        lines[lines.length - 1] = word.slice(0, columns);
+        word = word.slice(columns);
+        lines.push('');
+      }
+      lines[lines.length - 1] += (lines[lines.length - 1] ? ' ' : '') + word;
     }
     return lines.map(line => line.padEnd(columns, ' ')).join('');
   };
-  const capacity = Math.max(...quotes.map(([text]) => wrapQuote(text).length));
-  const cells = Array.from({length: capacity}, () => {
+  let cells = [];
+  function createCell() {
     const element = document.createElement('span');
     element.className = 'daily-flap-cell';
     const rest = document.createElement('span');
@@ -51,7 +55,7 @@
     });
     tiles.append(element);
     return {element, rest, halves, value: ' ', target: ' ', timer: null, animations: []};
-  });
+  }
   let flipGeneration = 0;
   let flipSettleTimer;
   function settleCells() {
@@ -96,14 +100,15 @@
     quoteText.textContent = text;
     quoteText.classList.add('daily-sr-only');
     tiles.hidden = false;
-    const characters = wrapQuote(text).padEnd(capacity, ' ');
-    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const characters = wrapQuote(text);
+    while (cells.length > characters.length) cells.pop().element.remove();
+    while (cells.length < characters.length) cells.push(createCell());
     cells.forEach((cell, index) => {
       cell.target = characters[index];
       if (animate && !motion.matches && cell.value !== cell.target) {
-        const sequence = [alphabet[(index + quoteIndex * 3) % 26], alphabet[(index + quoteIndex * 3 + 7) % 26], cell.target];
+        const sequence = [cell.target];
         const generation = flipGeneration;
-        cell.timer = setTimeout(() => flipCell(cell, sequence, generation), (index % columns) * 5);
+        cell.timer = setTimeout(() => flipCell(cell, sequence, generation), (index % columns) * 2);
       } else {
         cell.value = cell.target;
         cell.rest.textContent = cell.target;
@@ -111,7 +116,7 @@
     });
     // Occluded tabs can delay animation-finished callbacks. Always reveal the
     // complete quote after the short flip sequence rather than leave fragments.
-    if (animate && !motion.matches) flipSettleTimer = setTimeout(settleCells, 1100);
+    if (animate && !motion.matches) flipSettleTimer = setTimeout(settleCells, 600);
     const link = document.getElementById('daily-quote-source');
     link.textContent = `${author} · Source`;
     link.href = source;
@@ -134,7 +139,7 @@
     if (day !== quoteDay) {
       quoteDay = day;
       quoteIndex = day % quotes.length;
-      drawQuote(true);
+      drawQuote(false);
       document.getElementById('daily-quote-date').textContent = `${new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'}).format(now)} · UTC`;
     }
     clearTimeout(quoteTimer);
@@ -152,7 +157,17 @@
     inView = entries[0].isIntersecting;
     scheduleQuote();
   }).observe(document.querySelector('.daily-quote-board'));
+  function resizeQuote() {
+    const available = document.querySelector('.daily-quote').getBoundingClientRect().width;
+    const nextColumns = Math.max(12, Math.min(96, Math.floor(available / 14)));
+    if (nextColumns === columns && cells.length) return;
+    columns = nextColumns;
+    tiles.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
+    drawQuote(false);
+  }
   updateQuoteDay();
+  resizeQuote();
+  new ResizeObserver(resizeQuote).observe(document.querySelector('.daily-quote'));
   window.addEventListener('pageshow', updateQuoteDay);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) updateQuoteDay();

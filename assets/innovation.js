@@ -17,7 +17,7 @@
     context: 'Ready when you are.', draft: 'Draft: A101, A101, B202.',
     failed: 'Check failed: A101 appears twice. Next stop: Draft.',
     fix: 'Back at Draft. Fix the duplicate before rechecking.',
-    passed: 'Recheck passed: A101, B202. One row per order.',
+    passed: 'Duplicate removed; smaller package. Recheck passed: A101, B202.',
     review: 'Waiting for your approval.', use: 'You approved this fictional example.',
     feedback: 'Feedback returns to the starting question.', done: 'Back at Context. Journey complete; Restart to ride again.'
   };
@@ -40,6 +40,7 @@
     q('#engineering-tile').style.animationPlayState = 'running';
     q('#engineering-lift').style.animationPlayState = 'running';
     lab.dataset.state = state;
+    lab.dataset.package = index >= states.indexOf('passed') ? 'clean' : 'duplicate';
     const point = points[location];
     q('#engineering-tile').style.transform = `translate(${point[0]}px, ${point[1]}px)`;
     q('#engineering-lift').style.transform = `translate(${point[0]}px, ${point[1]}px)`;
