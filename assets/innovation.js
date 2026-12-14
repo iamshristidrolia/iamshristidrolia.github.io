@@ -2,49 +2,89 @@
   const lab = document.querySelector('#engineering-playground');
   if (!lab) return;
   const q = selector => lab.querySelector(selector);
-  let stage = 'brief', checked = false, fixed = false, approved = false;
+  const states = ['context', 'draft', 'failed', 'fix', 'passed', 'review', 'use', 'feedback', 'done'];
+  const stageFor = {failed: 'check', fix: 'draft', passed: 'check', done: 'context'};
+  const points = {context: [76, 240], draft: [176, 186], check: [276, 132], review: [386, 78], use: [622, 240], feedback: [360, 318]};
   const copy = {
-    brief: ['Agree the brief', 'What should one row mean?', 'One delivered order, after returns. Start with a definition the team can review.'],
-    draft: ['Inspect the AI draft', 'Plausible SQL. One missing decision.', 'The draft filters to delivered orders. A repeated source record still counts twice.'],
-    checks: ['Run the checks', 'Let the tests challenge the draft.', 'Two source rows have order ID A101. A uniqueness check catches what syntax alone cannot.'],
-    review: ['Review the change', 'A green check is not the final decision.', 'Review the business definition, the change and the test result before approving the example.']
+    context: ['Context', 'One row per delivered order. Define the grain before drafting the model.'],
+    draft: ['Draft', 'The prewritten AI draft contains A101 twice. A plausible draft still needs a check.'],
+    check: ['Check', 'Count each order ID. A101 must appear once before the model can move on.'],
+    review: ['Review', 'Review the business rule and check results. A person decides whether the model is ready.'],
+    use: ['Use', 'The approved example reaches use. Nothing is deployed; this is a local demonstration.'],
+    feedback: ['Feedback', 'A new question returns to context: should returned orders count? Agree the rule before the next draft.']
   };
-  function render() {
-    lab.querySelectorAll('[data-engineering-step]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.engineeringStep === stage)));
-    ['stage-label', 'heading', 'explanation'].forEach((key, i) => q('#engineering-' + key).textContent = copy[stage][i]);
-    const artifact = q('#engineering-artifact');
-    artifact.replaceChildren();
-    if (stage === 'brief') {
-      for (const line of ['orders → delivered_orders', 'One row = one order', 'Exclude cancellations and returns']) {
-        const p = document.createElement('p'); p.textContent = line; artifact.append(p);
-      }
-    } else {
-      const pre = document.createElement('pre');
-      pre.textContent = 'SELECT ' + (fixed ? 'DISTINCT ' : '') + "order_id, amount\nFROM fictional_orders\nWHERE status = 'delivered';";
-      artifact.append(pre);
-      const note = document.createElement('p');
-      note.textContent = fixed ? 'Exact duplicate removed in this toy dataset. Real changes need source-specific rules.' : 'A101 · $120 appears twice in the fictional source.';
-      artifact.append(note);
-    }
-    q('#engineering-status').textContent = approved ? 'REVIEWED' : fixed ? 'CHECKED' : checked ? 'BLOCKED' : stage === 'brief' ? 'BRIEF' : 'DRAFT';
-    q('#engineering-status').dataset.state = approved || fixed ? 'pass' : checked ? 'fail' : 'draft';
-    q('#engineering-checks').replaceChildren();
-    const checks = checked ? [fixed ? 'Pass: one row per order' : 'Fail: duplicate order A101', 'Pass: status rule applied', approved ? 'Human review: approved example' : 'Human review: pending'] : ['Grain: one row per order', 'Rule: delivered, after returns', 'Release: human review required'];
-    checks.forEach(text => { const li = document.createElement('li'); li.textContent = text; q('#engineering-checks').append(li); });
-    const action = q('#engineering-action');
-    action.disabled = false;
-    action.textContent = stage === 'brief' ? 'Inspect the draft' : stage === 'draft' ? 'Run checks' : stage === 'checks' ? (fixed ? 'Review the change' : checked ? 'Apply the grain fix & recheck' : 'Run checks') : approved ? 'Example reviewed' : fixed ? 'Approve the example' : checked ? 'Resolve the failed check first' : 'Run checks first';
-    if (stage === 'review' && (!fixed || approved)) action.disabled = true;
-    q('#engineering-feedback').textContent = approved ? 'Ready for a pull request. Nothing has been deployed.' : fixed ? 'All example checks pass. The change still needs your review.' : checked ? 'Review blocked until the duplicate is resolved.' : '';
+  const status = {
+    context: 'Ready when you are.', draft: 'Draft: A101, A101, B202.',
+    failed: 'Check failed: A101 appears twice. Next stop: Draft.',
+    fix: 'Back at Draft. Fix the duplicate before rechecking.',
+    passed: 'Recheck passed: A101, B202. One row per order.',
+    review: 'Waiting for your approval.', use: 'You approved this fictional example.',
+    feedback: 'Feedback returns to the starting question.', done: 'Loop complete. Replay to try again.'
+  };
+  let index = 0, playing = false, timer = null, inspected = null;
+  const current = () => states[index];
+  const stage = () => stageFor[current()] || current();
+  function pause() {
+    playing = false;
+    clearTimeout(timer);
+    timer = null;
+    lab.dataset.playing = 'false';
+    q('#engineering-tile').style.animationPlayState = 'paused';
+    q('#engineering-play').textContent = 'Play';
+    q('#engineering-play').setAttribute('aria-pressed', 'false');
   }
-  lab.querySelectorAll('[data-engineering-step]').forEach(button => button.addEventListener('click', () => { stage = button.dataset.engineeringStep; render(); }));
-  q('#engineering-action').addEventListener('click', () => {
-    if (stage === 'brief') stage = 'draft';
-    else if (stage === 'draft') { stage = 'checks'; checked = true; }
-    else if (stage === 'checks') { if (!checked) checked = true; else if (!fixed) fixed = true; else stage = 'review'; }
-    else if (fixed) approved = true;
+  function render() {
+    const state = current(), location = stage(), selected = inspected || location;
+    q('#engineering-tile').style.animationPlayState = 'running';
+    lab.dataset.state = state;
+    const point = points[location];
+    q('#engineering-tile').style.transform = `translate(${point[0]}px, ${point[1]}px)`;
+    q('#engineering-heading').textContent = copy[selected][0];
+    q('#engineering-explanation').textContent = copy[selected][1];
+    q('#engineering-status').textContent = status[state];
+    lab.querySelectorAll('[data-engineering-step]').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.engineeringStep === selected));
+      if (button.dataset.engineeringStep === location) button.setAttribute('aria-current', 'step');
+      else button.removeAttribute('aria-current');
+    });
+    const gate = state === 'fix' || state === 'review';
+    q('#engineering-action').hidden = !gate;
+    q('#engineering-action').textContent = state === 'fix' ? 'Fix duplicate & recheck' : 'Approve example';
+    q('#engineering-step').disabled = gate || state === 'done';
+    q('#engineering-play').disabled = gate || state === 'done';
+  }
+  function advance() {
+    if (['fix', 'review', 'done'].includes(current())) { pause(); return; }
+    index += 1;
+    inspected = null;
+    if (['fix', 'review', 'done'].includes(current())) pause();
     render();
+  }
+  function schedule() {
+    if (!playing) return;
+    timer = setTimeout(() => { advance(); schedule(); }, 1800);
+  }
+  q('#engineering-play').addEventListener('click', () => {
+    if (playing) { pause(); return; }
+    playing = true;
+    lab.dataset.playing = 'true';
+    q('#engineering-tile').style.animationPlayState = 'running';
+    q('#engineering-play').textContent = 'Pause';
+    q('#engineering-play').setAttribute('aria-pressed', 'true');
+    schedule();
   });
-  q('#engineering-reset').addEventListener('click', () => { stage = 'brief'; checked = fixed = approved = false; render(); });
-  render();
+  q('#engineering-step').addEventListener('click', () => { pause(); advance(); });
+  q('#engineering-action').addEventListener('click', () => {
+    if (!['fix', 'review'].includes(current())) return;
+    pause(); index += 1; inspected = null; render();
+  });
+  q('#engineering-reset').addEventListener('click', () => { pause(); index = 0; inspected = null; render(); });
+  lab.querySelectorAll('[data-engineering-step]').forEach(button => button.addEventListener('click', () => {
+    pause(); inspected = button.dataset.engineeringStep; render(); pause();
+  }));
+  lab.addEventListener('toggle', () => { if (!lab.open) pause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  function openFromHash() { if (window.location.hash === '#engineering-playground') lab.open = true; }
+  window.addEventListener('hashchange', openFromHash);
+  openFromHash(); render();
 })();
