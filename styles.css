@@ -80,8 +80,7 @@
 
 @media(max-width:820px){.home-rest .home-projects{grid-template-columns:1fr}}
 
-/* Keep the compact daily panel alongside the work on roomy desktop screens. */
-@media(min-width:1101px) and (min-height:780px){.home-rail>.daily-corner{position:sticky;top:90px}}
+/* The reading shelf lengthens the rail; natural scrolling keeps every book reachable. */
 
 /* The hands-on invitations span beneath both the intro and portrait. */
 .home-primary .home-hero{row-gap:24px}
