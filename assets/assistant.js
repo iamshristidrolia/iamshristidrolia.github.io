@@ -1,5 +1,24 @@
 (() => {
   'use strict';
+  // Mascot controls work independently of chat readiness or network requests.
+  const motionButton = document.querySelector('#kernel-animation');
+  if (motionButton) {
+    const mascot = motionButton.closest('.kernel-animation');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const setPlaying = playing => {
+      mascot.classList.toggle('is-playing', playing);
+      const label = playing ? 'Pause Kernel animation' : 'Play Kernel animation';
+      motionButton.setAttribute('aria-label', label);
+      motionButton.title = label;
+    };
+    const syncPreference = () => {
+      motionButton.hidden = reducedMotion.matches;
+      setPlaying(!reducedMotion.matches);
+    };
+    motionButton.addEventListener('click', () => setPlaying(!mascot.classList.contains('is-playing')));
+    reducedMotion.addEventListener('change', syncPreference);
+    syncPreference();
+  }
   const form = document.querySelector('#assistant-form');
   if (!form) return;
   const question = document.querySelector('#assistant-question');

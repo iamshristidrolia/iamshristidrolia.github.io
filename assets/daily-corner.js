@@ -24,28 +24,94 @@
   let inView = true;
   document.querySelector('.daily-quote-controls').hidden = false;
   mode.hidden = false;
+  const columns = 26;
+  const wrapQuote = text => {
+    const lines = [''];
+    for (const word of text.split(' ')) {
+      const line = lines.length - 1;
+      if (lines[line].length && lines[line].length + word.length + 1 > columns) lines.push(word);
+      else lines[line] += (lines[line] ? ' ' : '') + word;
+    }
+    return lines.map(line => line.padEnd(columns, ' ')).join('');
+  };
+  const capacity = Math.max(...quotes.map(([text]) => wrapQuote(text).length));
+  const cells = Array.from({length: capacity}, () => {
+    const element = document.createElement('span');
+    element.className = 'daily-flap-cell';
+    const rest = document.createElement('span');
+    rest.className = 'daily-flap-rest';
+    element.append(rest);
+    const halves = ['base-top', 'base-bottom', 'fold-top', 'fold-bottom'].map(name => {
+      const half = document.createElement('span');
+      half.className = `daily-flap-half daily-flap-${name}`;
+      const glyph = document.createElement('span');
+      half.append(glyph);
+      element.append(half);
+      return half;
+    });
+    tiles.append(element);
+    return {element, rest, halves, value: ' ', target: ' ', timer: null, animations: []};
+  });
+  let flipGeneration = 0;
+  let flipSettleTimer;
+  function settleCells() {
+    clearTimeout(flipSettleTimer);
+    flipGeneration++;
+    for (const cell of cells) {
+      clearTimeout(cell.timer);
+      cell.animations.forEach(animation => animation.cancel());
+      cell.animations = [];
+      cell.value = cell.target;
+      cell.rest.textContent = cell.target;
+      cell.element.classList.remove('is-flipping');
+    }
+  }
+  async function flipCell(cell, sequence, generation) {
+    for (const next of sequence) {
+      if (generation !== flipGeneration) return;
+      const [top, bottom, foldTop, foldBottom] = cell.halves;
+      top.firstChild.textContent = next;
+      bottom.firstChild.textContent = cell.value;
+      foldTop.firstChild.textContent = cell.value;
+      foldBottom.firstChild.textContent = next;
+      cell.element.classList.add('is-flipping');
+      const close = foldTop.animate([{transform: 'rotateX(0deg)'}, {transform: 'rotateX(-90deg)'}], {duration: 120, easing: 'ease-in', fill: 'forwards'});
+      cell.animations = [close];
+      try { await close.finished; } catch { return; }
+      if (generation !== flipGeneration) return;
+      const open = foldBottom.animate([{transform: 'rotateX(90deg)'}, {transform: 'rotateX(0deg)'}], {duration: 120, easing: 'ease-out', fill: 'forwards'});
+      cell.animations.push(open);
+      try { await open.finished; } catch { return; }
+      if (generation !== flipGeneration) return;
+      cell.value = next;
+      cell.rest.textContent = next;
+      cell.element.classList.remove('is-flipping');
+      cell.animations.forEach(animation => animation.cancel());
+      cell.animations = [];
+    }
+  }
   function drawQuote(animate = false, announce = false) {
+    settleCells();
     const [text, author, source] = quotes[quoteIndex];
     quoteText.textContent = text;
     quoteText.classList.add('daily-sr-only');
     tiles.hidden = false;
-    let character = 0;
-    tiles.replaceChildren(...text.split(' ').map(word => {
-      const group = document.createElement('span');
-      group.className = 'daily-quote-word';
-      for (const char of word) {
-        const tile = document.createElement('span');
-        tile.className = 'daily-quote-letter';
-        tile.textContent = char;
-        group.append(tile);
-        if (animate && !motion.matches) tile.animate(
-          [{transform: 'rotateX(-70deg)'}, {transform: 'rotateX(0)'}],
-          {duration: 230, delay: Math.min(character * 4, 400), easing: 'ease-out', fill: 'backwards'}
-        );
-        character++;
+    const characters = wrapQuote(text).padEnd(capacity, ' ');
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    cells.forEach((cell, index) => {
+      cell.target = characters[index];
+      if (animate && !motion.matches && cell.value !== cell.target) {
+        const sequence = [alphabet[(index + quoteIndex * 3) % 26], alphabet[(index + quoteIndex * 3 + 7) % 26], cell.target];
+        const generation = flipGeneration;
+        cell.timer = setTimeout(() => flipCell(cell, sequence, generation), (index % columns) * 5);
+      } else {
+        cell.value = cell.target;
+        cell.rest.textContent = cell.target;
       }
-      return group;
-    }));
+    });
+    // Occluded tabs can delay animation-finished callbacks. Always reveal the
+    // complete quote after the short flip sequence rather than leave fragments.
+    if (animate && !motion.matches) flipSettleTimer = setTimeout(settleCells, 1100);
     const link = document.getElementById('daily-quote-source');
     link.textContent = `${author} · Source`;
     link.href = source;
@@ -68,7 +134,7 @@
     if (day !== quoteDay) {
       quoteDay = day;
       quoteIndex = day % quotes.length;
-      drawQuote();
+      drawQuote(true);
       document.getElementById('daily-quote-date').textContent = `${new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'}).format(now)} · UTC`;
     }
     clearTimeout(quoteTimer);
@@ -81,7 +147,7 @@
     scheduleQuote();
   });
   pause.addEventListener('click', () => { paused = !paused; scheduleQuote(); });
-  motion.addEventListener('change', scheduleQuote);
+  motion.addEventListener('change', () => { if (motion.matches) settleCells(); scheduleQuote(); });
   new IntersectionObserver(entries => {
     inView = entries[0].isIntersecting;
     scheduleQuote();
@@ -97,6 +163,85 @@
   const list = document.getElementById('daily-news-items');
   const checked = document.getElementById('daily-news-checked');
   const retry = document.getElementById('daily-news-retry');
+  const newsControls = document.getElementById('daily-news-controls');
+  const newsPosition = document.getElementById('daily-news-position');
+  const newsPause = document.getElementById('daily-news-pause');
+  let newsIndex = 0;
+  let newsTimer;
+  let newsPaused = false;
+  let newsHovered = false;
+  let newsFocused = false;
+  let newsInView = true;
+  let newsSignature = '';
+  let slideAnimations = [];
+  let slideGeneration = 0;
+  function settleSlides() {
+    slideGeneration++;
+    slideAnimations.forEach(animation => animation.cancel());
+    slideAnimations = [];
+    Array.from(list.children).forEach((row, index) => {
+      row.hidden = index !== newsIndex;
+      row.inert = index !== newsIndex;
+      row.setAttribute('aria-hidden', String(index !== newsIndex));
+    });
+  }
+  function sizeBulletin() {
+    if (!list.children.length || !panel.open) return;
+    settleSlides();
+    let height = 130;
+    Array.from(list.children).forEach(row => {
+      const wasHidden = row.hidden;
+      if (wasHidden) { row.style.visibility = 'hidden'; row.hidden = false; }
+      height = Math.max(height, row.getBoundingClientRect().height);
+      if (wasHidden) { row.hidden = true; row.style.visibility = ''; }
+    });
+    list.style.height = `${Math.ceil(height)}px`;
+    settleSlides();
+  }
+  function scheduleBulletin() {
+    clearTimeout(newsTimer);
+    newsPause.disabled = motion.matches;
+    newsPause.textContent = newsPaused || motion.matches ? 'Play' : 'Pause';
+    newsPause.setAttribute('aria-label', newsPaused || motion.matches ? 'Play bulletin rotation' : 'Pause bulletin rotation');
+    if (list.children.length > 1 && panel.open && newsInView && !document.hidden && !motion.matches && !newsPaused && !newsHovered && !newsFocused) {
+      newsTimer = setTimeout(() => showBulletin(newsIndex + 1), 8000);
+    }
+  }
+  function showBulletin(index, manual = false) {
+    if (!list.children.length) return;
+    settleSlides();
+    const old = list.children[newsIndex];
+    const direction = index < newsIndex ? -1 : 1;
+    newsIndex = (index + list.children.length) % list.children.length;
+    const next = list.children[newsIndex];
+    newsPosition.textContent = `${newsIndex + 1} of ${list.children.length}`;
+    settleSlides();
+    if (old !== next && !motion.matches) {
+      old.hidden = false;
+      old.inert = true;
+      old.setAttribute('aria-hidden', 'true');
+      const generation = slideGeneration;
+      slideAnimations = [
+        old.animate([{transform: 'translateY(0)'}, {transform: `translateY(${-direction * 110}%)`}], {duration: 320, easing: 'ease-in-out'}),
+        next.animate([{transform: `translateY(${direction * 110}%)`}, {transform: 'translateY(0)'}], {duration: 320, easing: 'ease-in-out'})
+      ];
+      Promise.all(slideAnimations.map(animation => animation.finished)).then(() => {
+        if (generation === slideGeneration) settleSlides();
+      }).catch(() => {});
+    }
+    if (manual) document.getElementById('daily-news-announcement').textContent = `Headline ${newsIndex + 1} of ${list.children.length}.`;
+    scheduleBulletin();
+  }
+  document.getElementById('daily-news-prev').addEventListener('click', () => showBulletin(newsIndex - 1, true));
+  document.getElementById('daily-news-next').addEventListener('click', () => showBulletin(newsIndex + 1, true));
+  newsPause.addEventListener('click', () => { newsPaused = !newsPaused; scheduleBulletin(); });
+  panel.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') { newsHovered = true; scheduleBulletin(); } });
+  panel.addEventListener('pointerleave', () => { newsHovered = false; scheduleBulletin(); });
+  panel.addEventListener('focusin', () => { newsFocused = true; scheduleBulletin(); });
+  panel.addEventListener('focusout', event => { newsFocused = panel.contains(event.relatedTarget); scheduleBulletin(); });
+  motion.addEventListener('change', () => { if (motion.matches) settleSlides(); scheduleBulletin(); });
+  new IntersectionObserver(entries => { newsInView = entries[0].isIntersecting; scheduleBulletin(); }).observe(list);
+  new ResizeObserver(sizeBulletin).observe(panel);
   const cacheKey = 'portfolio-tech-arrivals-v1';
   const hourMs = 3600000;
   let busy = false;
@@ -123,6 +268,8 @@
     refreshTimer = setTimeout(() => { if (panel.open && !document.hidden) load(); }, delay);
   }
   function restoreNews() {
+    scheduleBulletin();
+    if (panel.open) sizeBulletin();
     if (panel.open && !document.hidden) load();
     else clearTimeout(refreshTimer);
   }
@@ -131,7 +278,13 @@
   }
   function render(data) {
     const items = data.items.filter(safeItem).slice(0, 5);
-    list.replaceChildren(...items.map(item => {
+    list.hidden = items.length === 0;
+    const signature = JSON.stringify(items);
+    if (signature !== newsSignature) {
+      newsSignature = signature;
+      settleSlides();
+      newsIndex = 0;
+      list.replaceChildren(...items.map(item => {
       const row = document.createElement('li');
       const link = document.createElement('a');
       link.textContent = item.title;
@@ -147,6 +300,13 @@
       row.append(link, source, time);
       return row;
     }));
+      newsPosition.textContent = `1 of ${items.length}`;
+      sizeBulletin();
+      settleSlides();
+    }
+    newsControls.hidden = items.length < 2;
+    list.hidden = items.length === 0;
+    scheduleBulletin();
     status.textContent = items.length ? '' : 'No headlines are available right now.';
     checked.textContent = `Updated ${timestamp(data.updatedAt)}`;
     retry.hidden = items.length > 0;

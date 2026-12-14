@@ -18,18 +18,17 @@
 @media(max-width:580px){.assistant-intro{align-items:flex-start;gap:14px}.assistant-portrait{flex-basis:76px}.assistant-intro .role{font-size:.8rem}.assistant-intro .lead{font-size:.95rem}.assistant-layout{gap:22px}}
 @media(prefers-reduced-motion:reduce){.assistant-page *{scroll-behavior:auto;animation:none;transition:none}}
 
-/* Real GIF on Ask; the static image remains the launcher and reduced-motion default. */
-.assistant-portrait.kernel-animation{flex-basis:148px;position:relative}
+/* Real GIF on Ask; native pause button and static reduced-motion fallback. */
+.assistant-portrait.kernel-animation{flex-basis:148px;position:relative;padding-bottom:8px}
 .kernel-art{position:relative;aspect-ratio:1}
 .kernel-art .kernel-moving{position:absolute;inset:0;display:none}
-.kernel-motion-toggle{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
-.kernel-motion-control{display:flex;align-items:center;justify-content:center;min-height:44px;padding:5px 7px;color:var(--teal);font-size:.76rem;line-height:1.3;cursor:pointer;text-decoration:underline;text-underline-offset:3px;border-radius:5px}
-.kernel-motion-toggle:focus-visible~.kernel-motion-control{outline:3px solid var(--blue);outline-offset:2px}
-.kernel-pause{display:none}
-.kernel-motion-toggle:checked~.kernel-art .kernel-moving{display:block}
-.kernel-motion-toggle:checked~.kernel-art .kernel-still{visibility:hidden}
-.kernel-motion-toggle:checked~.kernel-motion-control .kernel-pause{display:inline}
-.kernel-motion-toggle:checked~.kernel-motion-control .kernel-play{display:none}
-@media(max-width:580px){.assistant-portrait.kernel-animation{flex-basis:100px}.kernel-motion-control{font-size:.7rem;padding-inline:2px}}
-@media(prefers-reduced-motion:reduce){.kernel-motion-toggle,.kernel-motion-control,.kernel-art .kernel-moving{display:none!important}.kernel-art .kernel-still{visibility:visible!important}}
-@media print{.kernel-motion-control,.kernel-motion-toggle,.kernel-art .kernel-moving{display:none!important}.kernel-art .kernel-still{visibility:visible!important}}
+.kernel-animation.is-playing .kernel-moving{display:block}
+.kernel-animation.is-playing .kernel-still{visibility:hidden}
+.kernel-motion-control{position:absolute;right:0;bottom:0;display:flex;align-items:center;justify-content:center;width:44px;height:44px;min-height:44px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--paper);color:var(--teal);box-shadow:0 2px 7px #18334418}
+.kernel-motion-control[hidden]{display:none}
+.kernel-motion-control .kernel-pause{display:none}
+.kernel-animation.is-playing .kernel-pause{display:block}
+.kernel-animation.is-playing .kernel-play{display:none}
+@media(max-width:580px){.assistant-portrait.kernel-animation{flex-basis:100px;padding-bottom:18px}.kernel-motion-control{right:-4px}}
+@media(prefers-reduced-motion:reduce){.kernel-motion-control,.kernel-art .kernel-moving{display:none!important}.kernel-art .kernel-still{visibility:visible!important}}
+@media print{.kernel-motion-control,.kernel-art .kernel-moving{display:none!important}.kernel-art .kernel-still{visibility:visible!important}}
