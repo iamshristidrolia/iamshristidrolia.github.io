@@ -105,6 +105,7 @@
     while (cells.length < characters.length) cells.push(createCell());
     cells.forEach((cell, index) => {
       cell.target = characters[index];
+      cell.element.classList.toggle('is-empty', cell.target === ' ');
       if (animate && !motion.matches && cell.value !== cell.target) {
         const sequence = [cell.target];
         const generation = flipGeneration;
@@ -159,10 +160,10 @@
   }).observe(document.querySelector('.daily-quote-board'));
   function resizeQuote() {
     const available = document.querySelector('.daily-quote').getBoundingClientRect().width;
-    const nextColumns = Math.max(12, Math.min(96, Math.floor(available / 14)));
+    const nextColumns = Math.max(12, Math.min(180, Math.floor(available / 10)));
     if (nextColumns === columns && cells.length) return;
     columns = nextColumns;
-    tiles.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
+    tiles.style.gridTemplateColumns = `repeat(${columns}, 10px)`;
     drawQuote(false);
   }
   updateQuoteDay();
