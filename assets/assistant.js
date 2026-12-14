@@ -34,7 +34,7 @@
     entry.className = 'assistant-message';
     entry.dataset.role = role;
     const heading = document.createElement('h3');
-    heading.textContent = role === 'user' ? 'You' : 'AI assistant';
+    heading.textContent = role === 'user' ? 'You' : 'Kernel · AI assistant';
     const body = document.createElement('p');
     body.textContent = content;
     entry.append(heading, body);
