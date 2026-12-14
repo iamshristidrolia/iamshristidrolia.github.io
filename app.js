@@ -58,6 +58,15 @@
   }
   window.addEventListener('hashchange', openLinkedDetail);
   openLinkedDetail();
+  const contextToggle = document.querySelector('#context-toggle');
+  contextToggle?.addEventListener('click', () => {
+    const withContext = contextToggle.getAttribute('aria-pressed') !== 'true';
+    contextToggle.setAttribute('aria-pressed', String(withContext));
+    document.querySelector('#context-total').textContent = withContext ? '$280' : '$520';
+    document.querySelector('#context-explanation').textContent = withContext
+      ? 'Count each order once. Exclude cancellations and returns. That changes the answer.'
+      : 'The query runs. But did we ask the right question?';
+  });
   const projectQuery = document.querySelector('#project-query');
   if(projectQuery) {
     const employer = document.querySelector('#project-employer');
