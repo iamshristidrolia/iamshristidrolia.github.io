@@ -30,12 +30,20 @@
     {title:'Resume',text:'Print professional resume experience education skills',url:'/resume/',kind:'Page'},
     {title:'Experience',text:'Career history education skills capabilities credentials leadership',url:'/journey/',kind:'Page'}
   ];
+  const focusSuggestions = [
+    {title:'AI-assisted engineering', url:'/projects/?track=AI', kind:'Explore AI work'},
+    {title:'Data platforms & cloud architecture', url:'/projects/?track=Cloud', kind:'Explore platform work'},
+    {title:'Data governance & quality', url:'/projects/?track=Governance', kind:'Explore governance'},
+    {title:'Analytics & machine learning foundations', url:'/projects/?track=Analytics', kind:'Explore analytics'},
+    {title:'ERP / SAP modernization', url:'/projects/?track=SAP', kind:'Explore enterprise depth'},
+    {title:'Technical leadership', url:'/leadership/', kind:'Explore leadership'}
+  ];
   function search() {
     const term = query.value.trim().toLowerCase();
-    const matches = term ? entries.filter(e => `${e.title} ${e.text}`.toLowerCase().includes(term)) : entries.slice(0,6);
+    const matches = term ? entries.filter(e => `${e.title} ${e.text}`.toLowerCase().includes(term)) : focusSuggestions;
     results.replaceChildren();
     for (const item of matches) { const link = document.createElement('a'); link.href = item.url; link.append(document.createTextNode(item.title)); const label = document.createElement('span'); label.textContent = item.kind; link.append(label); results.append(link); }
-    document.querySelector('#search-status').textContent = term ? `${matches.length} results` : 'Explore selected projects';
+    document.querySelector('#search-status').textContent = term ? `${matches.length} results` : 'Explore by focus';
   }
   document.querySelector('#open-search').addEventListener('click', () => { dialog.showModal(); search(); query.focus(); });
   document.querySelector('#close-search').addEventListener('click', () => dialog.close());
@@ -59,7 +67,7 @@
     const cards = [...document.querySelectorAll('[data-project]')];
     const trackButtons = [...document.querySelectorAll('[data-track]')];
     let track = new URLSearchParams(location.search).get('track') || '';
-    if (!['SAP', 'Cloud', 'AI'].includes(track)) track = '';
+    if (!['SAP', 'Cloud', 'AI', 'Governance', 'Analytics'].includes(track)) track = '';
     let limit = new URLSearchParams(location.search).get('all') === '1' ? cards.length : 6;
     function filter() {
       const term = projectQuery.value.toLowerCase().trim();
