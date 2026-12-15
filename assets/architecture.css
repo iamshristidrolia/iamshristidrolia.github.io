@@ -20,6 +20,7 @@
 .architecture-related{margin-top:24px;font-size:.95rem}
 .innovation-backlink{font-size:.9rem;margin-top:18px}
 #innovation-work,#innovation-labs{scroll-margin-top:110px}
+#innovation-work{border-top:1px solid var(--line);padding-top:36px}
 .innovation-labs{border-top:1px solid var(--line);padding-top:36px}
 .architecture{border-block:1px solid var(--line);scroll-margin-top:110px}
 .architecture>summary{cursor:pointer;padding:24px 32px 24px 0;position:relative;list-style:none}
