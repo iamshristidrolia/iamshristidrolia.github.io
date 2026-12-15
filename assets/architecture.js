@@ -26,18 +26,40 @@
     if (focus) tabs[index].focus();
     requestAnimationFrame(drawReturn);
   }
+  function openLinkedDiagram(hash, focus = false) {
+    const index = panels.findIndex(panel => '#' + panel.id === hash);
+    if (index < 0) return;
+    root.open = true;
+    selectTab(index, focus);
+    requestAnimationFrame(() => root.scrollIntoView({block: 'start', behavior: 'instant'}));
+  }
+  document.querySelectorAll('a[href="#architecture-fhir"], a[href="#architecture-models"]').forEach(link => {
+    link.addEventListener('click', event => {
+      event.preventDefault();
+      const hash = link.getAttribute('href');
+      if (location.hash !== hash) history.pushState(null, '', hash);
+      openLinkedDiagram(hash, true);
+    });
+  });
+  window.addEventListener('hashchange', () => openLinkedDiagram(location.hash));
   tabs.forEach((tab, index) => {
     panels[index].setAttribute('role', 'tabpanel');
     panels[index].setAttribute('aria-labelledby', tab.id);
     panels[index].tabIndex = 0;
-    tab.addEventListener('click', () => selectTab(index));
+    tab.addEventListener('click', () => {
+      selectTab(index);
+      history.replaceState(null, '', '#' + panels[index].id);
+    });
     tab.addEventListener('keydown', event => {
       let next;
       if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
       if (event.key === 'ArrowLeft') next = (index + tabs.length - 1) % tabs.length;
       if (event.key === 'Home') next = 0;
       if (event.key === 'End') next = tabs.length - 1;
-      if (next !== undefined) { event.preventDefault(); selectTab(next, true); }
+      if (next !== undefined) {
+        event.preventDefault(); selectTab(next, true);
+        history.replaceState(null, '', '#' + panels[next].id);
+      }
     });
   });
   root.querySelector('.architecture-tabs').hidden = false;
@@ -54,4 +76,5 @@
   if (typeof ResizeObserver === 'function') new ResizeObserver(drawReturn).observe(map);
   else window.addEventListener('resize', drawReturn);
   selectTab(0);
+  openLinkedDiagram(location.hash);
 })();
