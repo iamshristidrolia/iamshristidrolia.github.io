@@ -19,3 +19,20 @@
 .beyond-work li{margin:0;padding:.65rem 0;border-bottom:1px solid var(--line)}
 .beyond-work li:last-child{border-bottom:0}
 @media(prefers-reduced-motion:reduce){.kernel-break *{animation:none!important;transition:none!important}}
+/* A small cabinet of objects: key, framed gallery, case file. */
+.curiosity-invite{font-size:.8rem;line-height:1.5;color:var(--muted);margin:.35rem 0 .8rem}
+.curiosity-cabinet{display:grid;gap:.7rem}
+.curiosity-object{border-bottom:1px solid var(--line);padding-bottom:.6rem}
+.curiosity-object summary{display:grid;grid-template-columns:94px 1fr;column-gap:.65rem;align-items:center;cursor:pointer;list-style:none;min-height:70px}
+.curiosity-object summary::-webkit-details-marker{display:none}
+.curiosity-object summary:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.curiosity-object svg{grid-row:1/3;width:94px;height:64px;fill:none;stroke:var(--teal);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.curiosity-object .object-wash{fill:var(--gold,#d4ad63);stroke:none;opacity:.18}
+.curiosity-key svg{transform:rotate(-5deg)}
+.curiosity-museum svg{transform:rotate(3deg)}
+.curiosity-case svg{transform:rotate(-3deg)}
+.curiosity-object summary>span{font-size:.85rem;font-weight:650;align-self:end}
+.curiosity-object small{font-size:.73rem;color:var(--muted);align-self:start;padding-top:.3rem}
+.curiosity-object small span{display:inline-block;font-size:1rem;margin-left:.25rem}
+.curiosity-object[open] small span{transform:rotate(45deg)}
+.curiosity-object p{font-size:.83rem;line-height:1.6;margin:.55rem 0 .2rem;padding-left:.4rem;border-left:2px solid var(--teal)}
