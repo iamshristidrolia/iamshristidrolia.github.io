@@ -72,7 +72,7 @@
 .home-primary .portrait strong{font-size:1.1rem}.home-primary .portrait span{font-size:.85rem}.home-primary .portrait-connect{gap:0 16px}
 .home-rest .foundation-band,.home-rest .vision-band{padding-inline:24px;border-radius:8px}.home-rest .journey-map{gap:24px}.home-rest .journey-map h2{font-size:1.1rem}.home-rest .journey-map p{font-size:.88rem}
 .home-rest .home-projects{grid-template-columns:repeat(3,minmax(0,1fr))}.home-rest .home-projects .project-card{padding:12px 24px}.home-rest .home-projects .project-card p{max-width:65ch}
-@media(max-width:1100px){.home-layout{grid-template-columns:1fr;grid-template-areas:"intro" "rail" "rest";width:calc(100% - 64px)}.home-rail{padding-top:0;padding-bottom:36px}.home-primary .home-hero{grid-template-columns:minmax(0,1fr) 240px}.home-primary .home-hero h1{font-size:clamp(2.8rem,5vw,3.8rem)}}
+@media(max-width:1100px){.home-layout{grid-template-columns:1fr;grid-template-areas:"intro" "rest" "rail";width:calc(100% - 64px)}.home-rail{padding-top:0;padding-bottom:36px}.home-primary .home-hero{grid-template-columns:minmax(0,1fr) 240px}.home-primary .home-hero h1{font-size:clamp(2.8rem,5vw,3.8rem)}}
 @media(max-width:580px){.home-layout{width:calc(100% - 40px)}.home-primary .home-hero{grid-template-columns:1fr;gap:28px;padding-block:32px}.home-primary .home-hero h1{font-size:2.8rem}.home-primary .portrait{margin:0}.home-rest .foundation-band,.home-rest .vision-band{padding-inline:16px}.home-rail{padding-bottom:24px}}
 @media print{.home-layout{display:block;width:100%}.home-rail{display:none}}
 
@@ -144,3 +144,11 @@
 .project-grid:not(.home-projects),.awards{align-items:stretch}
 .vision-heading{display:flex;align-items:center;gap:10px}
 .north-star{width:18px;height:18px;flex:none;color:var(--teal);opacity:.75}
+
+/* Keep the career story together before the mobile reading corner. */
+.experience-heading{font-size:1.65rem;margin:0;padding-top:28px}
+.foundation-band .industry-strip{padding:0 0 28px;flex-wrap:wrap}
+.project-setting{font-size:.72rem;padding:2px 8px;border:1px solid var(--line);border-radius:4px;color:var(--muted)}
+@media(max-width:1100px){.home-rail{margin-top:36px;padding-top:28px;border-top:1px solid var(--line)}}
+
+.foundation-band .industry-strip p{color:inherit}
