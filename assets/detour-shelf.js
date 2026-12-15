@@ -43,7 +43,7 @@
         const item = items[index];
         book.dataset.detourIndex = String(index);
         book.href = item.url;
-        const label = `${item.title} — ${item.publisher}, ${readingTime(item)} ${item.timeBasis === 'estimate' ? 'estimated' : 'publisher reading time'}. Opens in a new tab.`;
+        const label = `${item.title} - ${item.publisher}, ${readingTime(item)} ${item.timeBasis === 'estimate' ? 'estimated' : 'publisher reading time'}. Opens in a new tab.`;
         book.setAttribute('aria-label', label);
         book.title = label;
         book.querySelector('.detour-book-topic').textContent = item.topic;

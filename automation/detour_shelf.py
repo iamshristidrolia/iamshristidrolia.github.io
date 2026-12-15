@@ -23,7 +23,7 @@ def detour_shelf(items):
     first = items[0]
     books = []
     for index, item in enumerate(items[:5]):
-        label = f'{item["title"]} — {item["publisher"]}, {_time(item)} {"estimated" if item["timeBasis"] == "estimate" else "publisher reading time"}. Opens in a new tab.'
+        label = f'{item["title"]} - {item["publisher"]}, {_time(item)} {"estimated" if item["timeBasis"] == "estimate" else "publisher reading time"}. Opens in a new tab.'
         books.append(f'''<a class="detour-book detour-cover-{index}" href="{esc(item['url'])}" target="_blank" rel="noopener noreferrer" data-detour-index="{index}" aria-label="{esc(label)}" title="{esc(label)}"><span class="detour-book-topic">{esc(item['topic'])}</span><span class="detour-book-title">{esc(item['title'])}</span><span class="detour-book-time">{esc(_time(item))}</span></a>''')
     # Escape HTML-sensitive characters even inside this non-executable JSON block.
     payload = json.dumps(items, ensure_ascii=False).replace('&', '\\u0026').replace('<', '\\u003c').replace('>', '\\u003e').replace('\u2028', '\\u2028').replace('\u2029', '\\u2029')

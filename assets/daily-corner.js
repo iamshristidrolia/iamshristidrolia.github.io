@@ -122,7 +122,7 @@
     const link = document.getElementById('daily-quote-source');
     link.textContent = `${author} · Source`;
     link.href = source;
-    if (announce) document.getElementById('daily-quote-announcement').textContent = `${text} — ${author}.`;
+    if (announce) document.getElementById('daily-quote-announcement').textContent = `${text} - ${author}.`;
   }
   function updateQuoteDay() {
     const now = Date.now();

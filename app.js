@@ -24,7 +24,7 @@
     ...data.projects.map(p => ({title:p.title,text:`${p.summary} ${p.contribution} ${p.outcome} ${p.roleLabel || ''} ${p.employer} ${p.industry || ''} ${p.customerRegion || ''} ${p.deliveryMode || ''} ${p.periodLabel || ''} ${p.durationLabel || ''} ${p.engagementType || ''} ${p.stage || p.status || ''} ${p.tags.join(' ').replaceAll('-', ' ')} ${(p.useCases || []).join(' ')} ${(p.challenges || []).join(' ')} ${(p.designDecisions || []).join(' ')} ${(p.dataObjects || []).join(' ')} ${(p.engineeringHighlights || []).join(' ')} ${(p.phases || []).join(' ')} ${(p.highlights || []).join(' ')} ${p.stack.join(' ')} ${p.tags.join(' ')}`,url:`/projects/#${p.slug}`,kind:p.employer})),
     ...data.recognition.filter(r => r.publicFeatured).map(r => ({title:r.title,text:r.description,url:`/recognition/#${r.id}`,kind:r.category})),
     ...data.publications.map(p => ({title:p.title,text:p.summary,url:p.url,kind:'Publication'})),
-    ...data.career.map(c => ({title:`${c.title} — ${c.employer}`,text:c.summary,url:'/journey/',kind:'Career'})),
+    ...data.career.map(c => ({title:`${c.title} - ${c.employer}`,text:c.summary,url:'/journey/',kind:'Career'})),
     {title:'Leadership',text:'Team management governance strategy collaboration',url:'/leadership/',kind:'Page'},
     {title:'Innovation & AI',text:'FHIR provisional patent AI-enabled data modeling',url:'/innovation/',kind:'Page'},
     {title:'Resume',text:'Print professional resume experience education skills',url:'/resume/',kind:'Page'},
