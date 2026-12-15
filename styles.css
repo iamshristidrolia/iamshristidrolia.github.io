@@ -152,3 +152,13 @@
 @media(max-width:1100px){.home-rail{margin-top:36px;padding-top:28px;border-top:1px solid var(--line)}}
 
 .foundation-band .industry-strip p{color:inherit}
+
+/* Final readability pass: preserve the desktop composition and existing content. */
+.foundation-band .industry-strip .tags span{color:#d7e7e9}
+@media(min-width:581px) and (max-width:760px){
+ .home-primary .home-hero{grid-template-columns:1fr}
+ .home-primary .portrait{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px 24px;margin:0;align-items:center}
+ .home-primary .portrait img{width:120px}
+ .home-primary .portrait figcaption{margin:0}
+ .home-primary .portrait-connect{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}
+}
