@@ -139,3 +139,8 @@
 
 /* Business applications stay distinct from the technology stack. */
 .project-use-cases{margin:16px 0}.project-use-cases>span{display:block;font-size:.72rem;color:var(--muted);margin-bottom:6px}.project-use-cases .tags span{background:transparent;border:1px solid var(--line);color:var(--teal)}
+
+/* Keep library rows even while expanded details retain their natural height. */
+.project-grid:not(.home-projects),.awards{align-items:stretch}
+.vision-heading{display:flex;align-items:center;gap:10px}
+.north-star{width:18px;height:18px;flex:none;color:var(--teal);opacity:.75}
