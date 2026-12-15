@@ -8,6 +8,25 @@
   updateTheme();
   theme.addEventListener('click', () => { document.body.classList.toggle('dark'); updateTheme(); try { localStorage.setItem('portfolio-theme', document.body.classList.contains('dark') ? 'dark' : 'light'); } catch (_) {} });
   document.querySelector('#menu').addEventListener('click', event => { const open = document.querySelector('#navigation').classList.toggle('open'); event.currentTarget.setAttribute('aria-expanded', String(open)); });
+  const credentialsToggle = document.getElementById('credentials-toggle');
+  if (credentialsToggle) {
+    const credentialsList = document.getElementById('credentials-list');
+    const mobileCredentials = window.matchMedia('(max-width: 820px)');
+    let expandedOnMobile = false;
+    const updateCredentials = () => {
+      const expanded = !mobileCredentials.matches || expandedOnMobile;
+      credentialsToggle.hidden = !mobileCredentials.matches;
+      credentialsToggle.setAttribute('aria-expanded', String(expanded));
+      credentialsToggle.textContent = expanded ? 'Show fewer credentials' : 'See all credentials';
+      credentialsList.hidden = !expanded;
+    };
+    credentialsToggle.addEventListener('click', () => {
+      expandedOnMobile = !expandedOnMobile;
+      updateCredentials();
+    });
+    mobileCredentials.addEventListener('change', updateCredentials);
+    updateCredentials();
+  }
   const legacy = {home:'/',work:'/projects/',journey:'/journey/',recognition:'/recognition/',explore:'/innovation/',resume:'/resume/',connect:'/leadership/'};
   if (location.pathname === '/' && location.hash) {
     const hash = decodeURIComponent(location.hash.slice(1));
