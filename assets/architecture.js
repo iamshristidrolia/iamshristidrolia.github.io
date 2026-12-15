@@ -1,19 +1,52 @@
 (() => {
   'use strict';
   const root = document.getElementById('architecture');
-  if (!root) return;
-  const tabs = [...root.querySelectorAll('[role="tab"]')];
+  if (!root || typeof HTMLDialogElement === 'undefined') return;
+  const summary = root.querySelector('summary');
+  const content = root.querySelector('.architecture-content');
+  const tablist = root.querySelector('.architecture-tabs');
+  const tabs = [...tablist.querySelectorAll('[role="tab"]')];
   const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
-  const map = root.querySelector('.architecture-map');
+  const dialog = document.createElement('dialog');
+  dialog.className = 'architecture architecture-dialog';
+  dialog.id = 'architecture-dialog';
+  dialog.setAttribute('aria-labelledby', 'architecture-dialog-title');
+  const header = document.createElement('div');
+  header.className = 'architecture-dialog-header';
+  const top = document.createElement('div');
+  top.className = 'architecture-dialog-top';
+  const title = document.createElement('h2');
+  title.id = 'architecture-dialog-title';
+  title.textContent = 'Architecture in practice';
+  const close = document.createElement('button');
+  close.id = 'architecture-close';
+  close.type = 'button';
+  close.textContent = 'Close ×';
+  close.setAttribute('aria-label', 'Close architecture');
+  top.append(title, close);
+  header.append(top, tablist);
+  const scroller = document.createElement('div');
+  scroller.className = 'architecture-dialog-scroll';
+  scroller.append(content);
+  dialog.append(header, scroller);
+  document.body.append(dialog);
+  root.open = false;
+  summary.setAttribute('aria-haspopup', 'dialog');
+  summary.setAttribute('aria-controls', dialog.id);
+  const map = dialog.querySelector('.architecture-map');
+  let session = null;
+  function indexFor(hash) {
+    return panels.findIndex(panel => '#' + panel.id === hash);
+  }
   function drawReturn() {
-    if (!root.open || panels[0].hidden) return;
+    if (!dialog.open || panels[0].hidden) return;
     const outer = map.getBoundingClientRect();
     if (!outer.width) return;
-    const from = root.querySelector('[data-architecture-bank]').getBoundingClientRect();
-    const to = root.querySelector('[data-architecture-normalize]').getBoundingClientRect();
+    const from = dialog.querySelector('[data-architecture-bank]').getBoundingClientRect();
+    const to = dialog.querySelector('[data-architecture-normalize]').getBoundingClientRect();
     const endX = to.left + to.width / 2 - outer.left;
-    root.querySelector('[data-architecture-wire]').setAttribute('d', `M ${from.right - outer.left} ${from.top + from.height / 2 - outer.top} H ${outer.width - 10} V 23 H ${endX} V ${to.top - outer.top - 4}`);
-    const label = root.querySelector('[data-architecture-wire-label]');
+    dialog.querySelector('[data-architecture-wire]').setAttribute('d', `M ${from.right - outer.left} ${from.top + from.height / 2 - outer.top} H ${outer.width - 10} V 23 H ${endX} V ${to.top - outer.top - 4}`);
+    const label = dialog.querySelector('[data-architecture-wire-label]');
     label.setAttribute('x', endX + 12);
     label.setAttribute('y', 14);
   }
@@ -23,32 +56,113 @@
       tab.tabIndex = i === index ? 0 : -1;
       panels[i].hidden = i !== index;
     });
-    if (focus) tabs[index].focus();
+    scroller.scrollTop = 0;
+    scroller.scrollLeft = 0;
+    if (focus) tabs[index].focus({preventScroll: true});
     requestAnimationFrame(drawReturn);
   }
-  function openLinkedDiagram(hash, focus = false) {
-    const index = panels.findIndex(panel => '#' + panel.id === hash);
-    if (index < 0) return;
-    root.open = true;
-    selectTab(index, focus);
-    requestAnimationFrame(() => root.scrollIntoView({block: 'start', behavior: 'instant'}));
+  function openDiagram(index, opener = summary, previousUrl = location.href) {
+    if (!dialog.open) {
+      const properties = ['position', 'top', 'left', 'width', 'overflow'];
+      session = {
+        x: window.scrollX, y: window.scrollY, opener, url: previousUrl,
+        styles: properties.map(name => [name, document.body.style.getPropertyValue(name), document.body.style.getPropertyPriority(name)])
+      };
+      document.body.style.position = 'fixed';
+      document.body.style.top = `-${session.y}px`;
+      document.body.style.left = `-${session.x}px`;
+      document.body.style.width = '100%';
+      document.body.style.overflow = 'hidden';
+      dialog.showModal();
+    }
+    selectTab(index, true);
+    history.replaceState(history.state, '', '#' + panels[index].id);
   }
-  document.querySelectorAll('a[href="#architecture-fhir"], a[href="#architecture-models"]').forEach(link => {
-    link.addEventListener('click', event => {
-      event.preventDefault();
-      const hash = link.getAttribute('href');
-      if (location.hash !== hash) history.pushState(null, '', hash);
-      openLinkedDiagram(hash, true);
+  function closeDiagram({restoreUrl = true, restorePosition = true} = {}) {
+    if (!session) return;
+    const previous = session;
+    session = null;
+    if (dialog.open) dialog.close();
+    previous.styles.forEach(([name, value, priority]) => {
+      if (value) document.body.style.setProperty(name, value, priority);
+      else document.body.style.removeProperty(name);
     });
+    if (restoreUrl) history.replaceState(history.state, '', previous.url);
+    if (restorePosition) {
+      const opener = previous.opener?.isConnected ? previous.opener : summary;
+      opener.focus({preventScroll: true});
+      window.scrollTo({left: previous.x, top: previous.y, behavior: 'instant'});
+    }
+  }
+  function revealTarget(hash) {
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch (_) { return; }
+    const target = document.getElementById(id);
+    if (!target) return;
+    for (let node = target; node; node = node.parentElement) {
+      if (node.tagName === 'DETAILS') node.open = true;
+    }
+    target.scrollIntoView({block: 'start', behavior: 'instant'});
+  }
+  summary.addEventListener('click', event => {
+    event.preventDefault();
+    openDiagram(Math.max(0, tabs.findIndex(tab => tab.getAttribute('aria-selected') === 'true')), summary);
   });
-  window.addEventListener('hashchange', () => openLinkedDiagram(location.hash));
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest('a[href]');
+    if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+    const url = new URL(link.href, location.href);
+    const samePage = url.origin === location.origin && url.pathname === location.pathname && url.search === location.search;
+    const index = samePage ? indexFor(url.hash) : -1;
+    if (index >= 0 || (samePage && url.hash === '#architecture')) {
+      event.preventDefault();
+      openDiagram(Math.max(0, index), link);
+    } else if (dialog.contains(link)) {
+      closeDiagram({restorePosition: !samePage});
+      if (samePage && url.hash) {
+        event.preventDefault();
+        location.hash = url.hash;
+        revealTarget(url.hash);
+      }
+    }
+  });
+  close.addEventListener('click', () => closeDiagram());
+  dialog.addEventListener('keydown', event => {
+    if (event.key !== 'Tab') return;
+    const stops = [...dialog.querySelectorAll('button, a[href], [tabindex]')]
+      .filter(node => node.tabIndex >= 0 && !node.disabled && node.getClientRects().length);
+    const first = stops[0], last = stops[stops.length - 1];
+    if ((event.shiftKey && document.activeElement === first) || (!event.shiftKey && document.activeElement === last)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+  });
+  dialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    closeDiagram();
+  });
+  dialog.addEventListener('close', () => {
+    if (!dialog.open) closeDiagram();
+  });
+  window.addEventListener('hashchange', event => {
+    const index = indexFor(location.hash);
+    if (index >= 0) {
+      const oldUrl = new URL(event.oldURL);
+      if (indexFor(oldUrl.hash) >= 0 || oldUrl.hash === '#architecture') oldUrl.hash = '';
+      openDiagram(index, summary, oldUrl.href);
+    } else if (dialog.open) {
+      closeDiagram({restoreUrl: false, restorePosition: false});
+      revealTarget(location.hash);
+    }
+  });
   tabs.forEach((tab, index) => {
     panels[index].setAttribute('role', 'tabpanel');
     panels[index].setAttribute('aria-labelledby', tab.id);
     panels[index].tabIndex = 0;
     tab.addEventListener('click', () => {
       selectTab(index);
-      history.replaceState(null, '', '#' + panels[index].id);
+      history.replaceState(history.state, '', '#' + panels[index].id);
     });
     tab.addEventListener('keydown', event => {
       let next;
@@ -57,24 +171,31 @@
       if (event.key === 'Home') next = 0;
       if (event.key === 'End') next = tabs.length - 1;
       if (next !== undefined) {
-        event.preventDefault(); selectTab(next, true);
-        history.replaceState(null, '', '#' + panels[next].id);
+        event.preventDefault();
+        selectTab(next, true);
+        history.replaceState(history.state, '', '#' + panels[next].id);
       }
     });
   });
-  root.querySelector('.architecture-tabs').hidden = false;
-  root.querySelector('.architecture-runs').hidden = false;
-  root.querySelectorAll('[data-architecture-run]').forEach(button => button.addEventListener('click', () => {
+  tablist.hidden = false;
+  dialog.querySelector('.architecture-runs').hidden = false;
+  dialog.querySelectorAll('[data-architecture-run]').forEach(button => button.addEventListener('click', () => {
     const next = button.dataset.architectureRun === 'next';
-    root.querySelectorAll('[data-architecture-run]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-    root.querySelector('[data-architecture-rule]').textContent = next ? 'Updated shared rules loaded before validation.' : 'New failure pattern not yet covered.';
-    root.querySelector('[data-architecture-validation]').textContent = next ? 'Illustration: the known pattern is normalized; all checks still apply.' : 'Identify an unfamiliar failure.';
-    root.querySelector('[data-architecture-trace]').textContent = next ? '↳ Later run: reusable knowledge now informs normalization before validation.' : '↳ Later run: load updated rules back into Convert + normalize.';
+    dialog.querySelectorAll('[data-architecture-run]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    dialog.querySelector('[data-architecture-rule]').textContent = next ? 'Updated shared rules loaded before validation.' : 'New failure pattern not yet covered.';
+    dialog.querySelector('[data-architecture-validation]').textContent = next ? 'Illustration: the known pattern is normalized; all checks still apply.' : 'Identify an unfamiliar failure.';
+    dialog.querySelector('[data-architecture-trace]').textContent = next ? '↳ Later run: reusable knowledge now informs normalization before validation.' : '↳ Later run: load updated rules back into Convert + normalize.';
     requestAnimationFrame(drawReturn);
   }));
-  root.addEventListener('toggle', () => requestAnimationFrame(drawReturn));
   if (typeof ResizeObserver === 'function') new ResizeObserver(drawReturn).observe(map);
   else window.addEventListener('resize', drawReturn);
   selectTab(0);
-  openLinkedDiagram(location.hash);
+  const initialIndex = indexFor(location.hash);
+  if (initialIndex >= 0 || location.hash === '#architecture') {
+    const url = new URL(location.href);
+    url.hash = '';
+    // A direct link has no prior in-page opener: return to the architecture entry.
+    root.scrollIntoView({block: 'start', behavior: 'instant'});
+    openDiagram(Math.max(0, initialIndex), summary, url.href);
+  }
 })();
