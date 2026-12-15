@@ -2,6 +2,8 @@
   ".nojekyll",
   "app.js",
   "ask/index.html",
+  "assets/architecture.css",
+  "assets/architecture.js",
   "assets/assistant-config.js",
   "assets/assistant.css",
   "assets/assistant.js",
