@@ -2,7 +2,6 @@
   'use strict';
   const root = document.getElementById('architecture');
   if (!root || typeof HTMLDialogElement === 'undefined') return;
-  const summary = root.querySelector('summary');
   const content = root.querySelector('.architecture-content');
   const tablist = root.querySelector('.architecture-tabs');
   const tabs = [...tablist.querySelectorAll('[role="tab"]')];
@@ -31,8 +30,13 @@
   dialog.append(header, scroller);
   document.body.append(dialog);
   root.open = false;
-  summary.setAttribute('aria-haspopup', 'dialog');
-  summary.setAttribute('aria-controls', dialog.id);
+  // The two cards are the visible launchers; keep details only as a no-JS fallback.
+  root.hidden = true;
+  const entryFor = index => document.querySelector(`.architecture-choice[href="#${panels[index].id}"]`);
+  document.querySelectorAll('.architecture-choice').forEach(link => {
+    link.setAttribute('aria-haspopup', 'dialog');
+    link.setAttribute('aria-controls', dialog.id);
+  });
   const map = dialog.querySelector('.architecture-map');
   let session = null;
   function indexFor(hash) {
@@ -61,7 +65,7 @@
     if (focus) tabs[index].focus({preventScroll: true});
     requestAnimationFrame(drawReturn);
   }
-  function openDiagram(index, opener = summary, previousUrl = location.href) {
+  function openDiagram(index, opener = entryFor(index), previousUrl = location.href) {
     if (!dialog.open) {
       const properties = ['position', 'top', 'left', 'width', 'overflow'];
       session = {
@@ -89,7 +93,7 @@
     });
     if (restoreUrl) history.replaceState(history.state, '', previous.url);
     if (restorePosition) {
-      const opener = previous.opener?.isConnected ? previous.opener : summary;
+      const opener = previous.opener?.isConnected && previous.opener.getClientRects().length ? previous.opener : entryFor(0);
       opener.focus({preventScroll: true});
       window.scrollTo({left: previous.x, top: previous.y, behavior: 'instant'});
     }
@@ -104,10 +108,6 @@
     }
     target.scrollIntoView({block: 'start', behavior: 'instant'});
   }
-  summary.addEventListener('click', event => {
-    event.preventDefault();
-    openDiagram(Math.max(0, tabs.findIndex(tab => tab.getAttribute('aria-selected') === 'true')), summary);
-  });
   document.addEventListener('click', event => {
     if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const link = event.target.closest('a[href]');
@@ -150,7 +150,7 @@
     if (index >= 0) {
       const oldUrl = new URL(event.oldURL);
       if (indexFor(oldUrl.hash) >= 0 || oldUrl.hash === '#architecture') oldUrl.hash = '';
-      openDiagram(index, summary, oldUrl.href);
+      openDiagram(index, entryFor(index), oldUrl.href);
     } else if (dialog.open) {
       closeDiagram({restoreUrl: false, restorePosition: false});
       revealTarget(location.hash);
@@ -195,7 +195,7 @@
     const url = new URL(location.href);
     url.hash = '';
     // A direct link has no prior in-page opener: return to the architecture entry.
-    root.scrollIntoView({block: 'start', behavior: 'instant'});
-    openDiagram(Math.max(0, initialIndex), summary, url.href);
+    entryFor(Math.max(0, initialIndex)).scrollIntoView({block: 'start', behavior: 'instant'});
+    openDiagram(Math.max(0, initialIndex), entryFor(Math.max(0, initialIndex)), url.href);
   }
 })();
