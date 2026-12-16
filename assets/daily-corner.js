@@ -280,14 +280,14 @@ import {createQuoteDeck} from './quote-deck.js?v=20261216-editions';
   motion.addEventListener('change', () => { if (motion.matches) settleSlides(); scheduleBulletin(); });
   new IntersectionObserver(entries => { newsInView = entries[0].isIntersecting; scheduleBulletin(); }).observe(list);
   new ResizeObserver(sizeBulletin).observe(panel);
-  const cacheKey = 'portfolio-news-curated-v6';
+  const cacheKey = 'portfolio-news-curated-v7';
   const hourMs = 3600000;
   let busy = false;
   let cached = null;
   let refreshTimer;
   let retryAfter = 0;
   const backoffMs = 300000;
-  const publisherHosts = ['bbc.com', 'bbc.co.uk', 'arstechnica.com', 'techcrunch.com', 'news.mit.edu', 'nasa.gov'];
+  const publisherHosts = ['bbc.com', 'bbc.co.uk', 'arstechnica.com', 'techcrunch.com', 'news.mit.edu', 'nasa.gov', 'spectrum.ieee.org', 'quantamagazine.org', 'sciencenews.org', 'scidev.net'];
   function safeItem(item) {
     if (!item || typeof item.title !== 'string' || !item.title.trim() || typeof item.source !== 'string' || !item.source.trim()) return false;
     try {
@@ -315,7 +315,7 @@ import {createQuoteDeck} from './quote-deck.js?v=20261216-editions';
     return new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC', timeZoneName: 'short'}).format(new Date(value));
   }
   function render(data) {
-    const items = data.items.filter(safeItem).slice(0, 5);
+    const items = data.items.filter(safeItem).slice(0, 10);
     list.hidden = items.length === 0;
     const signature = JSON.stringify(items);
     if (signature !== newsSignature) {
