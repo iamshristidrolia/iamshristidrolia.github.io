@@ -11,10 +11,10 @@
   const navigation = document.querySelector('#navigation');
   let menuScrollStart = 0;
   const setMenuOpen = open => {
+    if (open) menuScrollStart = window.scrollY;
     navigation.classList.toggle('open', open);
     menuButton.setAttribute('aria-expanded', String(open));
     menuButton.textContent = open ? 'Close' : 'Menu';
-    if (open) requestAnimationFrame(() => { menuScrollStart = window.scrollY; });
   };
   menuButton.addEventListener('click', () => setMenuOpen(!navigation.classList.contains('open')));
   navigation.addEventListener('click', event => {
