@@ -1,3 +1,4 @@
+import {createQuoteDeck} from './quote-deck.js';
 (() => {
   const panel = document.getElementById('daily-news-panel');
   if (!panel) return;
@@ -8,8 +9,20 @@
     ['the Analytical Engine weaves algebraical patterns just as the Jacquard-loom weaves flowers and leaves.', 'Ada Lovelace', 'https://www.fourmilab.ch/babbage/sketch.html'],
     ['Science is built up with facts, as a house is with stones. But a collection of facts is no more a science than a heap of stones is a house.', 'Henri Poincaré', 'https://www.gutenberg.org/files/39713/39713-h/39713-h.htm'],
     ['Experiment is the sole source of truth. It alone can teach us anything new; it alone can give us certainty.', 'Henri Poincaré', 'https://www.gutenberg.org/files/39713/39713-h/39713-h.htm'],
-    ['Chance favors invention only for minds prepared for discoveries by patient study and persevering efforts.', 'Louis Pasteur', 'https://www.pasteur.fr/en/whats-new/latest-news/features/institut-pasteur-2018-legacy-excellence']
+    ['Chance favors invention only for minds prepared for discoveries by patient study and persevering efforts.', 'Louis Pasteur', 'https://www.pasteur.fr/en/whats-new/latest-news/features/institut-pasteur-2018-legacy-excellence'],
+    ["Nothing in life is to be feared; it is only to be understood.", "Marie Curie", "https://www.mariecurie.org.uk/about-us/our-history/marie-curie-the-scientist"],
+    ["I like to learn. That’s an art and a science.", "Katherine Johnson", "https://www.yahoo.com/entertainment/98-old-nasa-mathematician-katherine-195939958.html"],
+    ["The most dangerous phrase in the language is, ‘We’ve always done it this way.’", "Grace Hopper", "https://www.vassar.edu/stories/2017/170706-legacy-of-grace-hopper.html"],
+    ["Nothing is too wonderful to be true, if it be consistent with the laws of nature.", "Michael Faraday", "https://perimeterinstitute.ca/news/faraday-present-day"],
+    ["What you do makes a difference, and you have to decide what kind of difference you want to make.", "Jane Goodall", "https://www.janegoodall.org.uk/meet-jane"],
+    ["Far better an approximate answer to the right question … than an exact answer to the wrong question …", "John Tukey", "https://imstat.org/2023/09/30/hand-writing-john-tukey-the-first-data-scientist/"],
+    ["The important thing is not to stop questioning. Curiosity has its own reason for existence.", "Albert Einstein", "https://quoteinvestigator.com/2024/10/17/curiosity-reason/"],
+    ["Science is a way of thinking much more than it is a body of knowledge.", "Carl Sagan", "https://www.inf.fu-berlin.de/lehre/pmo/eng/Sagan-KnowTheUniverse.pdf"],
+    ["Don’t let anyone rob you of your imagination, your creativity, or your curiosity.", "Mae Jemison", "https://ntrs.nasa.gov/api/citations/20190032275/downloads/20190032275.pdf"]
   ];
+  let storage;
+  try { storage = window.localStorage; } catch { /* Use a session-only deck if blocked. */ }
+  const nextQuote = createQuoteDeck(quotes.length, {storage});
   const dayMs = 86400000;
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const quoteText = document.getElementById('daily-quote-text');
@@ -131,7 +144,7 @@
     const day = Math.floor(now / dayMs);
     if (day !== quoteDay) {
       quoteDay = day;
-      quoteIndex = day % quotes.length;
+      quoteIndex = nextQuote();
       drawQuote(false);
       document.getElementById('daily-quote-date').textContent = `${new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'}).format(now)} · UTC`;
     }
@@ -139,7 +152,7 @@
     quoteTimer = setTimeout(updateQuoteDay, dayMs - now % dayMs + 50);
   }
   function advanceQuote() {
-    quoteIndex = (quoteIndex + 1) % quotes.length;
+    quoteIndex = nextQuote();
     drawQuote(true, true);
   }
   board.addEventListener('click', advanceQuote);
@@ -254,14 +267,14 @@
   motion.addEventListener('change', () => { if (motion.matches) settleSlides(); scheduleBulletin(); });
   new IntersectionObserver(entries => { newsInView = entries[0].isIntersecting; scheduleBulletin(); }).observe(list);
   new ResizeObserver(sizeBulletin).observe(panel);
-  const cacheKey = 'portfolio-tech-arrivals-v1';
+  const cacheKey = 'portfolio-news-curated-v6';
   const hourMs = 3600000;
   let busy = false;
   let cached = null;
   let refreshTimer;
   let retryAfter = 0;
   const backoffMs = 300000;
-  const publisherHosts = ['bbc.com', 'bbc.co.uk', 'arstechnica.com', 'techcrunch.com'];
+  const publisherHosts = ['bbc.com', 'bbc.co.uk', 'arstechnica.com', 'techcrunch.com', 'news.mit.edu', 'nasa.gov'];
   function safeItem(item) {
     if (!item || typeof item.title !== 'string' || !item.title.trim() || typeof item.source !== 'string' || !item.source.trim()) return false;
     try {
