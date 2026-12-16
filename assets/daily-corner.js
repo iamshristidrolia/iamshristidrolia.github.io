@@ -57,6 +57,8 @@
     tiles.append(element);
     return {element, rest, halves, value: ' ', target: ' ', timer: null, animations: []};
   }
+  const flipHalfMs = 180;
+  const flipStaggerMs = 3;
   let flipGeneration = 0;
   let flipSettleTimer;
   function settleCells() {
@@ -80,11 +82,11 @@
       foldTop.firstChild.textContent = cell.value;
       foldBottom.firstChild.textContent = next;
       cell.element.classList.add('is-flipping');
-      const close = foldTop.animate([{transform: 'rotateX(0deg)'}, {transform: 'rotateX(-90deg)'}], {duration: 120, easing: 'ease-in', fill: 'forwards'});
+      const close = foldTop.animate([{transform: 'rotateX(0deg)'}, {transform: 'rotateX(-90deg)'}], {duration: flipHalfMs, easing: 'ease-in', fill: 'forwards'});
       cell.animations = [close];
       try { await close.finished; } catch { return; }
       if (generation !== flipGeneration) return;
-      const open = foldBottom.animate([{transform: 'rotateX(90deg)'}, {transform: 'rotateX(0deg)'}], {duration: 120, easing: 'ease-out', fill: 'forwards'});
+      const open = foldBottom.animate([{transform: 'rotateX(90deg)'}, {transform: 'rotateX(0deg)'}], {duration: flipHalfMs, easing: 'ease-out', fill: 'forwards'});
       cell.animations.push(open);
       try { await open.finished; } catch { return; }
       if (generation !== flipGeneration) return;
@@ -110,7 +112,7 @@
       if (animate && !motion.matches && cell.value !== cell.target) {
         const sequence = [cell.target];
         const generation = flipGeneration;
-        cell.timer = setTimeout(() => flipCell(cell, sequence, generation), (index % columns) * 2);
+        cell.timer = setTimeout(() => flipCell(cell, sequence, generation), (index % columns) * flipStaggerMs);
       } else {
         cell.value = cell.target;
         cell.rest.textContent = cell.target;
@@ -118,7 +120,7 @@
     });
     // Occluded tabs can delay animation-finished callbacks. Always reveal the
     // complete quote after the short flip sequence rather than leave fragments.
-    if (animate && !motion.matches) flipSettleTimer = setTimeout(settleCells, 600);
+    if (animate && !motion.matches) flipSettleTimer = setTimeout(settleCells, flipHalfMs * 2 + columns * flipStaggerMs + 250);
     const link = document.getElementById('daily-quote-source');
     link.textContent = `${author} · Source`;
     link.href = source;
