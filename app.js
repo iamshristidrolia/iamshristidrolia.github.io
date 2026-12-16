@@ -138,6 +138,7 @@
       reset.hidden = !active && limit === 6;
       trackButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.track === track)));
       showMore.textContent = `Show all ${cards.length} projects`;
+      if (document.getElementById('project-filter-dock')) window.dispatchEvent(new CustomEvent('projects-filtered'));
     }
     function revealHash() {
       let slug;
@@ -157,6 +158,13 @@
     industry.addEventListener('change', filter);
     themeFilter.addEventListener('change', filter);
     useCase.addEventListener('change', filter);
+    window.addEventListener('project-filter-apply', event => {
+      const values = event.detail.values;
+      [projectQuery, employer, industry, themeFilter, useCase].forEach(control => { control.value = values[control.id] || ''; });
+      track = ['', 'SAP', 'Cloud', 'AI', 'Governance', 'Analytics'].includes(event.detail.track) ? event.detail.track : '';
+      limit = 6;
+      filter();
+    });
     showMore.addEventListener('click', () => { const firstNew = cards.filter(card => card.hidden)[0]; limit = cards.length; filter(); if (firstNew) { firstNew.querySelector('h2 a').focus({preventScroll:true}); } });
     reset.addEventListener('click', () => { projectQuery.value = ''; employer.value = ''; industry.value = ''; themeFilter.value = ''; useCase.value = ''; track = ''; limit = 6; filter(); projectQuery.focus(); });
     projectQuery.value = new URLSearchParams(location.search).get('q') || '';
