@@ -173,3 +173,6 @@
  #navigation a[aria-current]{box-shadow:none;padding-bottom:10px;border-left:3px solid var(--teal);background:var(--soft);font-weight:600}
 }
 @media print{#credentials-toggle{display:none}#credentials-list[hidden]{display:grid}}
+
+/* Keep resume actions together, wrapping only when needed. */
+.resume-actions{display:flex;flex-wrap:wrap;gap:10px}.resume-actions .button{font-size:.9rem;padding:11px 14px;min-height:44px;white-space:nowrap}
