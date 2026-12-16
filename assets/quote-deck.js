@@ -1,9 +1,9 @@
 // Shuffle without replacement. Persist only quote positions, never visitor data.
-export function createQuoteDeck(size, {storage, random = Math.random, key = 'portfolio-quotes-v2'} = {}) {
+export function createQuoteDeck(size, {storage, random = Math.random, key = 'portfolio-quotes-v2', version = 1} = {}) {
   let remaining = [], last = -1;
   try {
     const saved = JSON.parse(storage?.getItem(key) || 'null');
-    if (saved?.size === size && Number.isInteger(saved.last) && saved.last >= 0 && saved.last < size
+    if (saved?.version === version && saved?.size === size && Number.isInteger(saved.last) && saved.last >= 0 && saved.last < size
         && Array.isArray(saved.remaining) && new Set(saved.remaining).size === saved.remaining.length
         && saved.remaining.every(n => Number.isInteger(n) && n >= 0 && n < size && n !== saved.last)) {
       ({remaining, last} = saved);
@@ -21,7 +21,7 @@ export function createQuoteDeck(size, {storage, random = Math.random, key = 'por
       }
     }
     last = remaining.pop();
-    try { storage?.setItem(key, JSON.stringify({size, remaining, last})); } catch { /* Optional persistence. */ }
+    try { storage?.setItem(key, JSON.stringify({version, size, remaining, last})); } catch { /* Optional persistence. */ }
     return last;
   };
 }

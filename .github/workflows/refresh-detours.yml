@@ -1,4 +1,4 @@
-name: Refresh detours and deploy portfolio
+name: Refresh reading and quotes, deploy portfolio
 
 on:
   push:
@@ -6,6 +6,8 @@ on:
   schedule:
     # Weekly wake-up with a persisted 14-day gate; avoids odd/even ISO-week drift.
     - cron: '23 17 * * 1'
+    # A Wednesday wake-up aligns the quote edition with its own 14-day gate.
+    - cron: '41 23 * * 3'
   workflow_dispatch:
     inputs:
       force_refresh:
@@ -43,12 +45,15 @@ jobs:
           else
             python automation/refresh_detours.py
           fi
-      - name: Preserve reading editions in Git history
+      - name: Recheck and refresh quote edition when due
+        if: github.event_name != 'push'
+        run: python automation/refresh_quotes.py
+      - name: Preserve reading and quote editions in Git history
         if: github.event_name != 'push'
         run: |
-          git add -- assets/detour-reads.json index.html
+          git add -- assets/detour-reads.json assets/quotes.json index.html
           if ! git diff --cached --quiet; then
-            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Refresh Worth a Detour publisher excerpts'
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Refresh reading and source-checked quote editions'
             git push origin HEAD:main
           fi
       - name: Stage only reviewed public site files

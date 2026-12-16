@@ -1,0 +1,120 @@
+{
+  "updatedAt": "2026-12-16T22:21:30+00:00",
+  "edition": 1,
+  "items": [
+    {
+      "id": "quote-1",
+      "text": "The first principle is that you must not fool yourself—and you are the easiest person to fool.",
+      "author": "Richard Feynman",
+      "source": "https://calteches.library.caltech.edu/51/2/CargoCult.htm"
+    },
+    {
+      "id": "quote-2",
+      "text": "We can only see a short distance ahead, but we can see plenty there that needs to be done.",
+      "author": "Alan Turing",
+      "source": "https://colinallen.dnsalias.org/Readings/1950%20Turing.pdf"
+    },
+    {
+      "id": "quote-3",
+      "text": "The Analytical Engine has no pretensions whatever to originate anything.",
+      "author": "Ada Lovelace",
+      "source": "https://www.fourmilab.ch/babbage/sketch.html"
+    },
+    {
+      "id": "quote-4",
+      "text": "the Analytical Engine weaves algebraical patterns just as the Jacquard-loom weaves flowers and leaves.",
+      "author": "Ada Lovelace",
+      "source": "https://www.fourmilab.ch/babbage/sketch.html"
+    },
+    {
+      "id": "quote-5",
+      "text": "Science is built up with facts, as a house is with stones. But a collection of facts is no more a science than a heap of stones is a house.",
+      "author": "Henri Poincaré",
+      "source": "https://www.gutenberg.org/files/39713/39713-h/39713-h.htm"
+    },
+    {
+      "id": "quote-6",
+      "text": "Experiment is the sole source of truth. It alone can teach us anything new; it alone can give us certainty.",
+      "author": "Henri Poincaré",
+      "source": "https://www.gutenberg.org/files/39713/39713-h/39713-h.htm"
+    },
+    {
+      "id": "quote-7",
+      "text": "Chance favors invention only for minds prepared for discoveries by patient study and persevering efforts.",
+      "author": "Louis Pasteur",
+      "source": "https://www.pasteur.fr/en/whats-new/latest-news/features/institut-pasteur-2018-legacy-excellence"
+    },
+    {
+      "id": "quote-8",
+      "text": "Nothing in life is to be feared; it is only to be understood.",
+      "author": "Marie Curie",
+      "source": "https://www.mariecurie.org.uk/about-us/our-history/marie-curie-the-scientist"
+    },
+    {
+      "id": "quote-9",
+      "text": "I like to learn. That’s an art and a science.",
+      "author": "Katherine Johnson",
+      "source": "https://www.yahoo.com/entertainment/98-old-nasa-mathematician-katherine-195939958.html"
+    },
+    {
+      "id": "quote-10",
+      "text": "The most dangerous phrase in the language is, ‘We’ve always done it this way.’",
+      "author": "Grace Hopper",
+      "source": "https://www.vassar.edu/stories/2017/170706-legacy-of-grace-hopper.html"
+    },
+    {
+      "id": "quote-11",
+      "text": "Nothing is too wonderful to be true, if it be consistent with the laws of nature.",
+      "author": "Michael Faraday",
+      "source": "https://perimeterinstitute.ca/news/faraday-present-day"
+    },
+    {
+      "id": "quote-12",
+      "text": "What you do makes a difference, and you have to decide what kind of difference you want to make.",
+      "author": "Jane Goodall",
+      "source": "https://www.janegoodall.org.uk/meet-jane"
+    },
+    {
+      "id": "quote-13",
+      "text": "Far better an approximate answer to the right question … than an exact answer to the wrong question …",
+      "author": "John Tukey",
+      "source": "https://imstat.org/2023/09/30/hand-writing-john-tukey-the-first-data-scientist/"
+    },
+    {
+      "id": "quote-14",
+      "text": "The important thing is not to stop questioning. Curiosity has its own reason for existence.",
+      "author": "Albert Einstein",
+      "source": "https://quoteinvestigator.com/2024/10/17/curiosity-reason/"
+    },
+    {
+      "id": "quote-15",
+      "text": "Science is a way of thinking much more than it is a body of knowledge.",
+      "author": "Carl Sagan",
+      "source": "https://www.inf.fu-berlin.de/lehre/pmo/eng/Sagan-KnowTheUniverse.pdf"
+    },
+    {
+      "id": "quote-16",
+      "text": "Don’t let anyone rob you of your imagination, your creativity, or your curiosity.",
+      "author": "Mae Jemison",
+      "source": "https://ntrs.nasa.gov/api/citations/20190032275/downloads/20190032275.pdf"
+    }
+  ],
+  "seenIds": [
+    "quote-1",
+    "quote-2",
+    "quote-3",
+    "quote-4",
+    "quote-5",
+    "quote-6",
+    "quote-7",
+    "quote-8",
+    "quote-9",
+    "quote-10",
+    "quote-11",
+    "quote-12",
+    "quote-13",
+    "quote-14",
+    "quote-15",
+    "quote-16"
+  ]
+}

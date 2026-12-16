@@ -1,0 +1,114 @@
+[
+  {
+    "id": "hamilton-adventure",
+    "text": "Coming up with solutions and new ideas was an adventure.",
+    "author": "Margaret Hamilton",
+    "source": "https://news.mit.edu/2009/apollo-vign-0717",
+    "evidenceText": "Coming up with solutions and new ideas was an adventure.",
+    "reviewedAt": "2026-12-16"
+  },
+  {
+    "id": "hassabis-science",
+    "text": "I’ve always seen AI as potentially the ultimate tool to advance the frontier of knowledge.",
+    "author": "Demis Hassabis",
+    "source": "https://www.amacad.org/publication/daedalus/ai-ultimate-tool-science-conversation-demis-hassabis",
+    "evidenceText": "I’ve always seen AI as potentially the ultimate tool to advance the frontier of knowledge.",
+    "reviewedAt": "2026-12-16"
+  },
+  {
+    "id": "hamming-important",
+    "text": "If you do not work on an important problem, it's unlikely you'll do important work.",
+    "author": "Richard Hamming",
+    "source": "https://www.cs.virginia.edu/~robins/YouAndYourResearch.html",
+    "evidenceText": "If you do not work on an important problem, it's unlikely you'll do important work.",
+    "reviewedAt": "2026-12-16"
+  },
+  {
+    "id": "bernerslee-everyone",
+    "text": "This is for everyone.",
+    "author": "Tim Berners-Lee",
+    "source": "https://www.w3.org/webat25/news/tbl-web25-welcome",
+    "evidenceText": "This is for everyone.",
+    "reviewedAt": "2026-12-16"
+  },
+  {
+    "id": "deming-system",
+    "text": "A bad system will beat a good person every time.",
+    "author": "W. Edwards Deming",
+    "source": "https://deming.org/quotes/",
+    "evidenceText": "A bad system will beat a good person every time.",
+    "reviewedAt": "2026-12-16"
+  },
+  {
+    "id": "franklin-science",
+    "text": "Science and everyday life cannot and should not be separated.",
+    "author": "Rosalind Franklin",
+    "source": "https://www.kcl.ac.uk/photo-51-and-the-discovery-of-dna",
+    "evidenceText": "Science and everyday life cannot and should not be separated.",
+    "reviewedAt": "2026-12-16"
+  },
+  {
+    "id": "poincare-thinking",
+    "text": "To doubt everything and to believe everything are two equally convenient solutions; each saves us from thinking.",
+    "author": "Henri Poincaré",
+    "source": "https://www.gutenberg.org/cache/epub/39713/pg39713-images.html",
+    "evidenceText": "To doubt everything and to believe everything are two equally convenient solutions; each saves us from thinking.",
+    "reviewedAt": "2026-12-16"
+  },
+  {
+    "id": "newton-giants",
+    "text": "If I have seen further, it is by standing on the shoulders of giants.",
+    "author": "Isaac Newton",
+    "source": "https://www.some.ox.ac.uk/news/transcript-of-jan-royalls-lecture-on-the-shoulders-of-giants-somervilles-women-pioneers/",
+    "evidenceText": "If I have seen further, it is by standing on the shoulders of giants.",
+    "reviewedAt": "2026-12-16"
+  },
+  {
+    "id": "curie-remains",
+    "text": "One never notices what has been done; one can only see what remains to be done.",
+    "author": "Marie Curie",
+    "source": "https://www.mariecurie.org.uk/about-us/our-history/marie-curie-the-scientist",
+    "evidenceText": "One never notices what has been done; one can only see what remains to be done.",
+    "reviewedAt": "2026-12-16"
+  },
+  {
+    "id": "box-models",
+    "text": "Essentially all models are wrong, but some are useful.",
+    "author": "George Box",
+    "source": "https://rss.onlinelibrary.wiley.com/doi/full/10.1111/j.1740-9713.2010.00442.x",
+    "evidenceText": "Essentially all models are wrong, but some are useful.",
+    "reviewedAt": "2026-12-16"
+  },
+  {
+    "id": "deming-learn",
+    "text": "Learning is not compulsory; it’s voluntary. Improvement is not compulsory; it’s voluntary. But to survive, we must learn.",
+    "author": "W. Edwards Deming",
+    "source": "https://deming.org/quotes/learning-is-not-compulsory-its-voluntary-improvement-is-not-compulsory-its-voluntary-but-to-survive-we-must-learn-3/",
+    "evidenceText": "Learning is not compulsory; it’s voluntary. Improvement is not compulsory; it’s voluntary. But to survive, we must learn.",
+    "reviewedAt": "2026-12-16"
+  },
+  {
+    "id": "poincare-invention",
+    "text": "Logic, which alone can give certainty, is the instrument of demonstration; intuition is the instrument of invention.",
+    "author": "Henri Poincaré",
+    "source": "https://www.gutenberg.org/cache/epub/39713/pg39713-images.html",
+    "evidenceText": "Logic, which alone can give certainty, is the instrument of demonstration; intuition is the instrument of invention.",
+    "reviewedAt": "2026-12-16"
+  },
+  {
+    "id": "poincare-domains",
+    "text": "Among chosen combinations the most fertile will often be those formed of elements drawn from domains which are far apart.",
+    "author": "Henri Poincaré",
+    "source": "https://www.gutenberg.org/cache/epub/39713/pg39713-images.html",
+    "evidenceText": "Among chosen combinations the most fertile will often be those formed of elements drawn from domains which are far apart.",
+    "reviewedAt": "2026-12-16"
+  },
+  {
+    "id": "poincare-doubt",
+    "text": "To doubt everything does not suffice, one must know why he doubts.",
+    "author": "Henri Poincaré",
+    "source": "https://www.gutenberg.org/cache/epub/39713/pg39713-images.html",
+    "evidenceText": "To doubt everything does not suffice, one must know why he doubts.",
+    "reviewedAt": "2026-12-16"
+  }
+]

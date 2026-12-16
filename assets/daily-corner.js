@@ -1,8 +1,8 @@
-import {createQuoteDeck} from './quote-deck.js';
-(() => {
+import {createQuoteDeck} from './quote-deck.js?v=20261216-editions';
+(async () => {
   const panel = document.getElementById('daily-news-panel');
   if (!panel) return;
-  const quotes = [
+  let quotes = [
     ['The first principle is that you must not fool yourself—and you are the easiest person to fool.', 'Richard Feynman', 'https://calteches.library.caltech.edu/51/2/CargoCult.htm'],
     ['We can only see a short distance ahead, but we can see plenty there that needs to be done.', 'Alan Turing', 'https://colinallen.dnsalias.org/Readings/1950%20Turing.pdf'],
     ['The Analytical Engine has no pretensions whatever to originate anything.', 'Ada Lovelace', 'https://www.fourmilab.ch/babbage/sketch.html'],
@@ -20,9 +20,22 @@ import {createQuoteDeck} from './quote-deck.js';
     ["Science is a way of thinking much more than it is a body of knowledge.", "Carl Sagan", "https://www.inf.fu-berlin.de/lehre/pmo/eng/Sagan-KnowTheUniverse.pdf"],
     ["Don’t let anyone rob you of your imagination, your creativity, or your curiosity.", "Mae Jemison", "https://ntrs.nasa.gov/api/citations/20190032275/downloads/20190032275.pdf"]
   ];
+  let edition = 1;
+  // The GitHub job publishes only source-checked, reviewed quote editions.
+  // Keep the bundled collection if the static edition cannot be loaded.
+  try {
+    const response = await fetch('/assets/quotes.json', {cache: 'no-cache', signal: AbortSignal.timeout(4000)});
+    const state = await response.json();
+    if (!response.ok || !Number.isInteger(state.edition) || state.edition < 1 || !Array.isArray(state.items) || state.items.length !== 16
+        || state.items.some(item => typeof item.text !== 'string' || !item.text.trim() || item.text.length > 300
+          || typeof item.author !== 'string' || !item.author.trim() || item.author.length > 100
+          || typeof item.source !== 'string' || !/^https:\/\//.test(item.source))) throw Error('Invalid quote edition');
+    quotes = state.items.map(item => [item.text, item.author, item.source]);
+    edition = state.edition;
+  } catch { /* Preserve the known, sourced fallback. */ }
   let storage;
   try { storage = window.localStorage; } catch { /* Use a session-only deck if blocked. */ }
-  const nextQuote = createQuoteDeck(quotes.length, {storage});
+  const nextQuote = createQuoteDeck(quotes.length, {storage, version: edition});
   const dayMs = 86400000;
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const quoteText = document.getElementById('daily-quote-text');
