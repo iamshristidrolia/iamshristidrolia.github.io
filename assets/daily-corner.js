@@ -280,7 +280,7 @@ import {createQuoteDeck} from './quote-deck.js?v=20261216-editions';
   motion.addEventListener('change', () => { if (motion.matches) settleSlides(); scheduleBulletin(); });
   new IntersectionObserver(entries => { newsInView = entries[0].isIntersecting; scheduleBulletin(); }).observe(list);
   new ResizeObserver(sizeBulletin).observe(panel);
-  const cacheKey = 'portfolio-news-curated-v7';
+  const cacheKey = 'portfolio-news-curated-v8';
   const hourMs = 3600000;
   let busy = false;
   let cached = null;
@@ -314,8 +314,14 @@ import {createQuoteDeck} from './quote-deck.js?v=20261216-editions';
   function timestamp(value) {
     return new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC', timeZoneName: 'short'}).format(new Date(value));
   }
+  const readingLinks = new Set();
+  const articleKey = value => { try { const u = new URL(value); return u.origin + u.pathname.replace(/\/$/, ''); } catch { return ''; } };
+  try {
+    const reads = JSON.parse(document.querySelector('.detour-data')?.textContent || '[]');
+    for (const read of reads) readingLinks.add(articleKey(read.url));
+  } catch { /* An unavailable shelf must not hide the bulletin. */ }
   function render(data) {
-    const items = data.items.filter(safeItem).slice(0, 10);
+    const items = data.items.filter(item => safeItem(item) && !readingLinks.has(articleKey(item.url))).slice(0, 10);
     list.hidden = items.length === 0;
     const signature = JSON.stringify(items);
     if (signature !== newsSignature) {

@@ -11,6 +11,7 @@ import math
 from pathlib import Path
 import re
 import urllib.request
+import unicodedata
 from urllib.parse import urlsplit, urlunsplit
 import xml.etree.ElementTree as ET
 
@@ -18,14 +19,18 @@ from detour_shelf import detour_shelf
 
 # Official research publishers; topics describe the feed, not inferred findings.
 FEEDS = [
+    ('IEEE Spectrum', 'Invention', 'https://spectrum.ieee.org/customfeeds/feed/all-topics/rss'),
+    ('Quanta Magazine', 'Science', 'https://www.quantamagazine.org/feed/'),
+    ('Science News', 'Science', 'https://www.sciencenews.org/feed'),
+    ('SciDev.Net', 'Science', 'https://www.scidev.net/global/rss.xml/?type=header'),
     ('NASA', 'Space Tech', 'https://www.nasa.gov/technology/feed/'),
     ('MIT News', 'AI', 'https://news.mit.edu/rss/topic/artificial-intelligence2'),
     ('MIT News', 'Invention', 'https://news.mit.edu/topic/mitrobotics-rss.xml'),
     ('Google Research', 'Research', 'https://research.google/blog/rss/'),
     ('Microsoft Research', 'Computing', 'https://www.microsoft.com/en-us/research/feed/'),
 ]
-HOSTS = {'www.nasa.gov', 'science.nasa.gov', 'news.mit.edu', 'research.google', 'www.microsoft.com'}
-SKIP = re.compile(r'\b(obituary|appointed|appointment|steps? down|award|fellowship|scholarship|symposium|conference|webinar|podcast|roundup|mission overview|at an event|anniversary|phd program|attendees|call for|registration)\b', re.I)
+HOSTS = {'spectrum.ieee.org', 'www.spectrum.ieee.org', 'quantamagazine.org', 'www.quantamagazine.org', 'sciencenews.org', 'www.sciencenews.org', 'scidev.net', 'www.scidev.net', 'www.nasa.gov', 'science.nasa.gov', 'news.mit.edu', 'research.google', 'www.microsoft.com'}
+SKIP = re.compile(r'\b(military|warfare|weapons?|drone attacks?|drone strikes?|lawsuits?|sues|scandal|controversy|drama|layoffs|newsletter|weekly|daily|breaking|round-up|obituary|appointed|appointment|steps? down|awards?|fellowship|scholarship|symposium|conference|webinar|podcast|roundups?|mission overview|at an event|anniversary|phd program|attendees|call for|registration)\b', re.I)
 SHELF = re.compile(r'<link rel="stylesheet" href="/assets/detour-shelf\.css[^\"]*">.*?</section><script src="/assets/detour-shelf\.js[^\"]*" defer></script>', re.S)
 
 
@@ -85,6 +90,17 @@ def plain(text):
     return ' '.join(unescape(re.sub(r'<[^>]*>', ' ', text)).split())
 
 
+def classify_topic(text):
+    text = " ".join("".join(" " if unicodedata.category(c).startswith("P") else c for c in text).split())
+    for topic, pattern in [('AI', r'\b(AI|artificial intelligence|machine learning|neural network)\b'),
+                           ('Data', r'\b(data science|data analytics|data analysis|data modeling|data modelling|datasets?|statistics|statistical|data pipelines?|data quality|databases?)\b'),
+                           ('Invention', r'\b(robot|robotics|device|invention|engineering|sensor|battery|chip|thruster|propulsion|prototype)\b'),
+                           ('Science', r'\b(science|scientific|physics|quantum|biology|climate|astronomy|mathematics|research|experiment|space|planet|cells)\b')]:
+        if re.search(pattern, text, re.I):
+            return topic
+    return None
+
+
 def feed_candidates(body, publisher, topic, today):
     root = ET.fromstring(body)
     for entry in root.findall('.//item')[:40]:
@@ -92,8 +108,13 @@ def feed_candidates(body, publisher, topic, today):
             title = plain(entry.findtext('title') or '')
             published = parsedate_to_datetime(entry.findtext('pubDate')).date()
             url = canonical(entry.findtext('link') or '')
-            description = plain(entry.findtext('description') or '')
-            if not 0 <= (today - published).days <= 120 or not 10 <= len(title) <= 240 or SKIP.search(title + ' ' + description[:500]):
+            description = re.split(r'\bThe post\b', plain(entry.findtext('description') or ''), maxsplit=1)[0].strip()
+            if re.search(r'\b(seed funding|fundraising|funding round|at (?:NeurIPS|ICML|ICLR|CVPR)|highlights|roundups?|awards?|hiring|appointed|leadership|product launch)\b', title, re.I):
+                continue
+            if not 3 <= (today - published).days <= 120 or not 10 <= len(title) <= 240 or SKIP.search(title + ' ' + description[:500]):
+                continue
+            topic = classify_topic(title + ' ' + description)
+            if not topic:
                 continue
             yield {'title': title, 'published': published.isoformat(), 'url': url,
                    'publisher': publisher, 'topic': topic,
@@ -108,8 +129,12 @@ def enrich(candidate, fetcher=fetch):
         raise ValueError('Article is not HTML')
     article = Article()
     article.feed(body.decode(encoding, errors='strict'))
-    words = plain(' '.join(article.parts)).split()
-    if len(words) < 150:
+    candidate = dict(candidate)
+    page_topic = classify_topic(candidate['title'] + ' ' + plain(article.description))
+    if article.description and page_topic:
+        candidate['topic'] = page_topic
+    words = ' '.join(plain(p) for p in article.paragraphs if len(plain(p).split()) >= 20).split()
+    if len(words) < 660:
         raise ValueError('Article text too short to estimate reading time')
     description = candidate['description']
     if len(description.split()) < 12:
@@ -130,31 +155,39 @@ def enrich(candidate, fetcher=fetch):
     }
 
 
-def choose(candidates, seen, fetcher=fetch, seen_titles=()):
+def choose(candidates, seen, fetcher=fetch, seen_titles=(), prior_publishers=None):
+    prior_publishers = prior_publishers or {}
     selected, urls, titles, counts = [], set(seen), {t.casefold() for t in seen_titles}, Counter()
-    # Each feed gets one turn before a second pass; then enforce publisher cap.
-    queues = [[c for c in candidates if c['topic'] == topic] for _, topic, _ in FEEDS]
-    for rank in range(8):
-        for queue in queues:
-            if rank >= len(queue):
-                continue
-            candidate = queue[rank]
-            title = candidate['title'].casefold()
-            if candidate['url'] in urls or title in titles or counts[candidate['publisher']] >= 2:
-                continue
-            try:
-                item = enrich(candidate, fetcher)
-            except (OSError, ValueError, UnicodeError) as error:
-                print(f"Skipping {candidate['url']}: {type(error).__name__}")
-                continue
-            selected.append(item)
-            urls.add(item['url'])
-            titles.add(title)
-            counts[item['publisher']] += 1
-            if len(selected) == 5:
-                if len(counts) < 3:
-                    raise ValueError('Need three distinct research publishers')
-                return selected
+    publishers = sorted({c['publisher'] for c in candidates})
+    if not publishers:
+        raise ValueError('No eligible articles; existing shelf retained')
+    offset = date.fromisoformat(max(c['published'] for c in candidates)).toordinal() % len(publishers)
+    publishers = publishers[offset:] + publishers[:offset]
+    order = {publisher: index for index, publisher in enumerate(publishers)}
+    pending = list(candidates)
+    attempts = 0
+    while pending and attempts < 18:
+        topics = {item['topic'] for item in selected}
+        # Take missing categories first, then favor publishers not represented yet.
+        pending.sort(key=lambda c: (c['topic'] in topics, counts[c['publisher']], prior_publishers.get(c['publisher'], 0), order[c['publisher']]))
+        candidate = pending.pop(0)
+        title = candidate['title'].casefold()
+        if candidate['url'] in urls or title in titles or counts[candidate['publisher']] >= 2:
+            continue
+        attempts += 1
+        try:
+            item = enrich(candidate, fetcher)
+        except (OSError, ValueError, UnicodeError) as error:
+            print(f"Skipping {candidate['url']}: {type(error).__name__}")
+            continue
+        selected.append(item)
+        urls.add(item['url'])
+        titles.add(title)
+        counts[item['publisher']] += 1
+        if len(selected) == 5:
+            if len(counts) < 3 or len({i['topic'] for i in selected}) < 3:
+                raise ValueError('Need three distinct publishers and topics')
+            return selected
     raise ValueError('Fewer than five new, reachable, diverse articles; existing shelf retained')
 
 
@@ -210,7 +243,7 @@ def refresh(root, today, force=False, fetcher=fetch):
             candidates.extend(feed_candidates(body, publisher, topic, today))
         except (OSError, ValueError, ET.ParseError) as error:
             print(f'Feed unavailable: {publisher}/{topic}: {type(error).__name__}')
-    selected = choose(candidates, seen, fetcher, [i['title'] for i in previous['items']])
+    selected = choose(candidates, seen, fetcher, [i['title'] for i in previous['items']], Counter(i['publisher'] for i in previous['items'][:5]))
     items = selected + previous['items'][:5]
     payload = {'updatedAt': today.isoformat(), 'selectionMode': 'automatic-publisher-excerpts',
                'items': items, 'seenUrls': sorted(seen | {i['url'] for i in selected})}

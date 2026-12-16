@@ -66,9 +66,9 @@
 
 /* The daily rail sits beside the introduction, then moves up in the mobile flow. */
 .home-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-areas:"intro rail" "rest rail";gap:0 40px;width:min(1480px,calc(100% - 64px));margin:auto}
-.home-primary{grid-area:intro;min-width:0}.home-rest{grid-area:rest;min-width:0}.home-rail{grid-area:rail;min-width:0;padding-top:48px}
-.home-layout .wrap{width:100%}.home-primary .home-hero{grid-template-columns:minmax(0,1fr) 200px;gap:32px;padding-block:48px}
-.home-primary .home-hero h1{font-size:clamp(2.6rem,3.7vw,3.7rem)}.home-primary .portrait{width:100%;align-self:start;margin-top:8px}
+.home-primary{grid-area:intro;min-width:0}.home-rest{grid-area:rest;min-width:0}.home-rail{grid-area:rail;min-width:0;padding-top:32px}
+.home-layout .wrap{width:100%}.home-primary .home-hero{grid-template-columns:minmax(0,1fr) 200px;gap:32px;align-items:start;padding:32px 0 48px}
+.home-primary .home-hero h1{font-size:clamp(2.6rem,3.7vw,3.7rem)}.home-primary .portrait{width:100%;align-self:start;margin-top:0}
 .home-primary .portrait strong{font-size:1.1rem}.home-primary .portrait span{font-size:.85rem}.home-primary .portrait-connect{gap:0 16px}
 .home-rest .foundation-band,.home-rest .vision-band{padding-inline:24px;border-radius:8px}.home-rest .journey-map{gap:24px}.home-rest .journey-map h2{font-size:1.1rem}.home-rest .journey-map p{font-size:.88rem}
 .home-rest .home-projects{grid-template-columns:repeat(3,minmax(0,1fr))}.home-rest .home-projects .project-card{padding:12px 24px}.home-rest .home-projects .project-card p{max-width:65ch}
