@@ -126,8 +126,9 @@ def main():
     candidates = json.loads((args.root / 'automation/quote-candidates.json').read_text(encoding='utf-8-sig'))
     result, message = refresh(state, candidates, dt.datetime.now(dt.timezone.utc), force=args.force)
     print(message)
-    if result is state and 'exhausted' in message.lower():
-        print('::warning::Reviewed quote reserve needs replenishing; current edition retained.')
+    remaining = sum(item['id'] not in result['seenIds'] for item in candidates)
+    if remaining < 8:
+        print(f'::warning::Reviewed quote reserve has {remaining} unseen entries; replenish it before it runs out.')
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
             summary.write('### Quote refresh\n' + message + '\n')
